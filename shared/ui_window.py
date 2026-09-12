@@ -4,6 +4,8 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -31,6 +33,12 @@ class SanityCheckWindow(QMainWindow):
         self.btn_check.clicked.connect(self._run_sanity_check)
         layout.addWidget(self.btn_check)
 
+        # Metadata table
+        self.metadata_table = QTableWidget()
+        self.metadata_table.setColumnCount(2)
+        self.metadata_table.setHorizontalHeaderLabels(["Metadata", "Value"])
+        layout.addWidget(self.metadata_table)
+
         # Response tree
         self.response_tree = QTreeWidget()
         self.response_tree.setColumnCount(1)
@@ -50,9 +58,10 @@ class SanityCheckWindow(QMainWindow):
             pipeline_result = checker.run_pipeline()
 
             print(f"[Sanity Check] Result: {pipeline_result}")
+            self._load_metadata(pipeline_result)
 
             errors = pipeline_result.get("errors", {})
-            if len(errors) == 0:
+            if pipeline_result["passed"]:
                 item_success = QTreeWidgetItem([f"🎉 No errors found!"])
                 item_success.setForeground(0, QColor("#388E3C"))
                 self.response_tree.addTopLevelItem(item_success)
@@ -88,3 +97,20 @@ class SanityCheckWindow(QMainWindow):
             detailed_error = traceback.format_exc()
             print(f"[Sanity Check GLOBAL ERROR]:\n{detailed_error}")
             raise SanityCheckException(msg=str(e), detailed_trace=detailed_error)
+
+    def _load_metadata(self, data):
+        print("[Sanity Check] Updating metadata table...")
+        metadata = data.get("metadata", {})
+        self.metadata_table.setRowCount(0)
+
+        print(f"[Sanity Check] Process metadata: {data["metadata"]}")
+        for k, v in metadata.items():
+            row = self.metadata_table.rowCount()
+            self.metadata_table.insertRow(row)
+
+            row_key = QTableWidgetItem(str(k))
+            self.metadata_table.setItem(row, 0, row_key)
+
+            row_value = QTableWidgetItem(str(v))
+            self.metadata_table.setItem(row, 1, row_value)
+        print("[Sanity Check] Metadata data updated...")
