@@ -8,7 +8,7 @@ class USDSanityChecker:
     def __init__(self, stage_path: str):
         self.stage_path = stage_path
         self.stage = None
-        self.errors = {"critical": [], "warnings": [], "info": []}
+        self.errors = {"critical": [], "warnings": []}
         self.metadata = {}
 
     def run_pipeline(self) -> Dict[str, Any]:
@@ -46,7 +46,6 @@ class USDSanityChecker:
         try:
             self.stage = Usd.Stage.Open(self.stage_path, Usd.Stage.LoadAll)
             self.metadata["file_size_bytes"] = os.path.getsize(self.stage_path)
-            self.metadata["resolved_path"] = os.path.abspath(self.stage_path)
             return True
         except Exception as e:
             self.errors["critical"].append(
@@ -145,6 +144,7 @@ class USDSanityChecker:
             prim_path = str(prim.GetPath())
             variant_sets = prim.GetVariantSets()
             variant_set_names = variant_sets.GetNames()
+            self.metadata["variant_set_names"] = variant_set_names
 
             for set_name in variant_set_names:
                 variant_set = variant_sets.GetVariantSet(set_name)
@@ -179,7 +179,7 @@ class USDSanityChecker:
                         {
                             "stage": "Stage 5: Variants",
                             "prim": prim_path,
-                            "message": f"El VariantSet '{set_name}' no tiene una variante seleccionada por defecto (Fallback implícito).",
+                            "message": f"Selected VariantSet '{set_name}' does not have a variant selected by default (implicit fallback).",
                         }
                     )
 
