@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PySide6.QtCore import Qt
 
 from .errors import SanityCheckException
 from .usd_checker import USDSanityChecker
@@ -21,6 +22,7 @@ class SanityCheckWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Sanity Checker")
         self.resize(300, 150)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
 
         self._setup_ui()
         self.filepath = filepath
@@ -110,7 +112,7 @@ class SanityCheckWindow(QMainWindow):
             row = self.metadata_table.rowCount()
             self.metadata_table.insertRow(row)
 
-            row_key = QTableWidgetItem(str(k))
+            row_key = QTableWidgetItem(str(k.replace("_", " ").title()))
             self.metadata_table.setItem(row, 0, row_key)
 
             row_value = QTableWidgetItem(str(v))
