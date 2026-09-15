@@ -68,27 +68,27 @@ class SanityCheckWindow(QMainWindow):
             else:
                 # Critical errors
                 if errors.get("critical"):
-                    padre_criticos = QTreeWidgetItem(
+                    critical_item = QTreeWidgetItem(
                         [f"❌ Critical ({len(errors['critical'])})"]
                     )
-                    padre_criticos.setForeground(0, QColor("#D32F2F"))
-                    self.response_tree.addTopLevelItem(padre_criticos)
+                    critical_item.setForeground(0, QColor("#D32F2F"))
+                    self.response_tree.addTopLevelItem(critical_item)
                     for error in errors["critical"]:
                         error_msg = f"{error.get('stage', 'Unknown')} - {error.get('message', '')}"
                         item = QTreeWidgetItem([error_msg])
-                        padre_criticos.addChild(item)
+                        critical_item.addChild(item)
 
                 # Warnings
                 if errors.get("warnings"):
-                    padre_avisos = QTreeWidgetItem(
+                    warning_item = QTreeWidgetItem(
                         [f"⚠️ Warnings ({len(errors['warnings'])})"]
                     )
-                    padre_avisos.setForeground(0, QColor("#F57C00"))
-                    self.response_tree.addTopLevelItem(padre_avisos)
-                    for aviso in errors["warnings"]:
-                        warning_msg = f"{aviso.get('stage', 'Unknown')} - {aviso.get('message', '')}"
+                    warning_item.setForeground(0, QColor("#F57C00"))
+                    self.response_tree.addTopLevelItem(warning_item)
+                    for warning in errors["warnings"]:
+                        warning_msg = f"{warning.get('stage', 'Unknown')} - {warning.get('message', '')}"
                         item = QTreeWidgetItem([warning_msg])
-                        padre_avisos.addChild(item)
+                        warning_item.addChild(item)
 
                 self.response_tree.expandAll()
                 print("[Sanity Check] UI tree updated.")
