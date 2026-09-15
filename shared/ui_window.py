@@ -1,5 +1,6 @@
 import traceback
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -21,6 +22,8 @@ class SanityCheckWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Sanity Checker")
         self.resize(300, 500)
+
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
 
         self._setup_ui()
         self.filepath = filepath

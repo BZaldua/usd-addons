@@ -79,8 +79,7 @@ class WM_OT_open_sanity_check(bpy.types.Operator):
                 return {"CANCELLED"}
 
         try:
-            if qt_window_instance is None:
-                qt_window_instance = SanityCheckWindow(temp_usd_path)
+            qt_window_instance = SanityCheckWindow(temp_usd_path)
 
             qt_window_instance.show()
             qt_window_instance.raise_()
@@ -88,11 +87,13 @@ class WM_OT_open_sanity_check(bpy.types.Operator):
 
             return {"FINISHED"}
         except SanityCheckException as sanity_ex:
+            qt_window_instance = None
             self.report(
                 {"ERROR", f"[Pipeline Error] Sanity Check error: {str(sanity_ex)}."}
             )
             return {"CANCELLED"}
         except Exception as generic_err:
+            qt_window_instance = None
             self.report(
                 {"ERROR"},
                 f"[Pipeline Error] Unexpected Sanity Check error: {str(generic_err)}",
