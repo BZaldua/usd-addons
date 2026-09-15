@@ -4,7 +4,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QMainWindow,
-    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QTreeWidget,
@@ -22,19 +21,13 @@ class SanityCheckWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Sanity Checker")
         self.resize(300, 500)
-
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
 
         self._setup_ui()
-        self.filepath = filepath
+        self._run_sanity_check(filepath)
 
     def _setup_ui(self):
         layout = QVBoxLayout()
-
-        # Button
-        self.btn_check = QPushButton("Run sanity check")
-        self.btn_check.clicked.connect(self._run_sanity_check)
-        layout.addWidget(self.btn_check)
 
         # Metadata table
         self.metadata_table = QTableWidget()
@@ -52,12 +45,12 @@ class SanityCheckWindow(QMainWindow):
         central_widget.setLayout(layout)
         self.setCentralWidget(central_widget)
 
-    def _run_sanity_check(self):
+    def _run_sanity_check(self, filepath):
         try:
             print("\n[Sanity Check] Start process...")
 
             print("[Sanity Check] Running validator...")
-            checker = USDSanityChecker(self.filepath)
+            checker = USDSanityChecker(filepath)
             pipeline_result = checker.run_pipeline()
 
             print(f"[Sanity Check] Result: {pipeline_result}")
