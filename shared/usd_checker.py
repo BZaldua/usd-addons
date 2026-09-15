@@ -104,7 +104,7 @@ class USDSanityChecker:
                 model_api = Usd.ModelAPI(prim)
                 prim_kind = model_api.GetKind()
                 if not prim_kind:
-                    self.errors["critical"].append(
+                    self.errors["warnings"].append(
                         {
                             "stage": "Stage 3: Prim Inspection",
                             "prim": prim_path,
@@ -121,8 +121,9 @@ class USDSanityChecker:
             for arc in query.GetCompositionArcs():
                 if arc.GetArcType() == Pcp.ArcTypeReference:
                     node = arc.GetTargetNode()
-                    ref_layer = node.site.layer
-                    if ref_layer:
+                    layer_stack = node.layerStack
+                    if layer_stack and layer_stack.layers:
+                        ref_layer = layer_stack.layers[0]
                         file_path = ref_layer.realPath
                         ref_layer_id = ref_layer.identifier
                     else:
@@ -140,13 +141,16 @@ class USDSanityChecker:
 
     def _stage_5_validate_variants(self):
         """Stage 5: Validate VariantSets integrity and default selections."""
+        self.metadata["variant_set_names"] = []
         for prim in self.stage.Traverse():
             prim_path = str(prim.GetPath())
             variant_sets = prim.GetVariantSets()
             variant_set_names = variant_sets.GetNames()
-            self.metadata["variant_set_names"] = variant_set_names
 
             for set_name in variant_set_names:
+                if set_name not in self.metadata["variant_set_name"]:
+                    self.metadata["variant_set_name"].append(set_name)
+
                 variant_set = variant_sets.GetVariantSet(set_name)
                 variant_options = variant_set.GetVariantNames()
 
