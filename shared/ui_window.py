@@ -61,37 +61,39 @@ class SanityCheckWindow(QMainWindow):
             self._load_metadata(pipeline_result)
 
             errors = pipeline_result.get("errors", {})
-            if pipeline_result["passed"]:
+            if pipeline_result["passed"] and not errors:
                 item_success = QTreeWidgetItem([f"🎉 No errors found!"])
                 item_success.setForeground(0, QColor("#388E3C"))
                 self.response_tree.addTopLevelItem(item_success)
-            else:
-                # Critical errors
-                if errors.get("critical"):
-                    critical_item = QTreeWidgetItem(
-                        [f"❌ Critical ({len(errors['critical'])})"]
-                    )
-                    critical_item.setForeground(0, QColor("#D32F2F"))
-                    self.response_tree.addTopLevelItem(critical_item)
-                    for error in errors["critical"]:
-                        error_msg = f"{error.get('stage', 'Unknown')} - {error.get('message', '')}"
-                        item = QTreeWidgetItem([error_msg])
-                        critical_item.addChild(item)
 
-                # Warnings
-                if errors.get("warnings"):
-                    warning_item = QTreeWidgetItem(
-                        [f"⚠️ Warnings ({len(errors['warnings'])})"]
+            # Critical errors
+            if not pipeline_result["passed"] and errors.get("critical"):
+                critical_item = QTreeWidgetItem(
+                    [f"❌ Critical ({len(errors['critical'])})"]
+                )
+                critical_item.setForeground(0, QColor("#D32F2F"))
+                self.response_tree.addTopLevelItem(critical_item)
+                for error in errors["critical"]:
+                    error_msg = (
+                        f"{error.get('stage', 'Unknown')} - {error.get('message', '')}"
                     )
-                    warning_item.setForeground(0, QColor("#F57C00"))
-                    self.response_tree.addTopLevelItem(warning_item)
-                    for warning in errors["warnings"]:
-                        warning_msg = f"{warning.get('stage', 'Unknown')} - {warning.get('message', '')}"
-                        item = QTreeWidgetItem([warning_msg])
-                        warning_item.addChild(item)
+                    item = QTreeWidgetItem([error_msg])
+                    critical_item.addChild(item)
 
-                self.response_tree.expandAll()
-                print("[Sanity Check] UI tree updated.")
+            # Warnings
+            if errors.get("warnings"):
+                warning_item = QTreeWidgetItem(
+                    [f"⚠️ Warnings ({len(errors['warnings'])})"]
+                )
+                warning_item.setForeground(0, QColor("#F57C00"))
+                self.response_tree.addTopLevelItem(warning_item)
+                for warning in errors["warnings"]:
+                    warning_msg = f"{warning.get('stage', 'Unknown')} - {warning.get('message', '')}"
+                    item = QTreeWidgetItem([warning_msg])
+                    warning_item.addChild(item)
+
+            self.response_tree.expandAll()
+            print("[Sanity Check] UI tree updated.")
 
         except Exception as e:
             detailed_error = traceback.format_exc()
