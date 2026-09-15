@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from PySide6.QtCore import Qt
 
 from .errors import SanityCheckException
 from .usd_checker import USDSanityChecker
@@ -21,8 +20,7 @@ class SanityCheckWindow(QMainWindow):
     def __init__(self, filepath):
         super().__init__()
         self.setWindowTitle("Sanity Checker")
-        self.resize(300, 150)
-        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.resize(300, 500)
 
         self._setup_ui()
         self.filepath = filepath
