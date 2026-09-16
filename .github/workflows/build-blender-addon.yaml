@@ -29,7 +29,7 @@ jobs:
       run: |
         mkdir -p staging/pipeline_tools
         cp -r blender_addon/* staging/pipeline_tools/
-        cp -r shared staging/pipeline_tools/
+        cp -r usd_checker staging/pipeline_tools/
 
     # Validate manifest using temporal structure
     - name: Validate Extension Manifest

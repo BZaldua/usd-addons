@@ -14,8 +14,8 @@ import tempfile
 
 import bpy
 
-from .shared.errors import SanityCheckException
-from .shared.ui_window import SanityCheckWindow
+from .usd_checker.errors import SanityCheckException
+from .usd_checker.ui_window import SanityCheckWindow
 
 qt_window_instance = None
 
