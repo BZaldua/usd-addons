@@ -148,8 +148,8 @@ class USDSanityChecker:
             variant_set_names = variant_sets.GetNames()
 
             for set_name in variant_set_names:
-                if set_name not in self.metadata["variant_set_name"]:
-                    self.metadata["variant_set_name"].append(set_name)
+                if set_name not in self.metadata["variant_set_names"]:
+                    self.metadata["variant_set_names"].append(set_name)
 
                 variant_set = variant_sets.GetVariantSet(set_name)
                 variant_options = variant_set.GetVariantNames()
