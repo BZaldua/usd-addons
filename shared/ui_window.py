@@ -12,8 +12,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .engine import USDSanityChecker
 from .errors import SanityCheckException
-from .usd_checker import USDSanityChecker
 
 
 class SanityCheckWindow(QMainWindow):
@@ -51,7 +51,7 @@ class SanityCheckWindow(QMainWindow):
 
             print("[Sanity Check] Running validator...")
             checker = USDSanityChecker(filepath)
-            pipeline_result = checker.run_pipeline()
+            pipeline_result = checker.run()
 
             print(f"[Sanity Check] Result: {pipeline_result}")
             self._load_metadata(pipeline_result)
