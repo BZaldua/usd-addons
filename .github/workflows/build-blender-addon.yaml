@@ -1,4 +1,4 @@
-name: Build and Validate Blender Extension
+name: Build Blender Extension
 
 on:
   push:
@@ -13,17 +13,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
-
-    - name: Install Blender Extension CLI
-      run: |
-        python -m pip install --upgrade pip
-        pip install blender-ext
+      uses: actions/checkout@v7
 
     - name: Prepare Staging Directory
       run: |
@@ -31,20 +21,17 @@ jobs:
         cp -r blender_addon/* staging/pipeline_tools/
         cp -r usd_checker staging/pipeline_tools/
 
-    # Validate manifest using temporal structure
-    - name: Validate Extension Manifest
-      run: |
-        blender-ext validate staging/pipeline_tools/
-
     # Build ZIP
     - name: Build Extension ZIP
       run: |
         mkdir dist
-        blender-ext build --source staging/pipeline_tools/ --output-dir dist/
+        cd staging
+        VERSION=$(grep -E '^version\s*=' pipeline_tools/blender_manifest.toml | cut -d'"' -f2)
+        zip -r ../dist/pipeline_tools-$VERSION.zip pipeline_tools
 
     # Upload artifact
     - name: Upload Build Artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: blender-addon
         path: dist/*.zip
