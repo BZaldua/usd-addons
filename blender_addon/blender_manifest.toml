@@ -6,11 +6,11 @@ blender_version_min = "5.2.0"
 
 name = "Pipeline Tools"
 author = "BZaldua"
-maintainer = "BZaldua <bzaldua@github.com>"
+maintainer = "BZaldua <bzaldua@users.noreply.github.com>"
 license = ["GPL-3.0-or-later"]
 
 description = "Personalized pipeline and USD toolset"
-tagline = "Pipeline and USD toolser."
+tagline = "Pipeline and USD toolset."
 type = "add-on"
 
 tags = ["Development", "Pipeline", "USD"]
