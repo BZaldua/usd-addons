@@ -57,3 +57,8 @@ htmlcov/
 .docker_data/
 postgres_data/
 fs_data/
+
+
+# Other
+*.blend
+*.zip
