@@ -31,7 +31,7 @@ class WM_OT_open_sanity_check(bpy.types.Operator):
         global qt_window_instance
 
         if "PySide6" not in sys.modules:
-            self.report({"ERROR"}, "PySide6 no está instalado en el Python de Blender.")
+            self.report({"ERROR"}, "PySide6 not installed in Blender's Python.")
             return {"CANCELLED"}
 
         app = QApplication.instance()
