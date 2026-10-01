@@ -27,11 +27,11 @@ class AssetGridWidget(QScrollArea):
 
     def render(self, page_items):
         self._clean_grid()
-        for indice, datos_asset in enumerate(page_items):
-            fila = indice // self.column_max
-            columna = indice % self.column_max
+        for idx, asset_data in enumerate(page_items):
+            fila = idx // self.column_max
+            columna = idx % self.column_max
 
             tarjeta = AssetCardWidget(
-                datos_asset["nombre"], datos_asset["tag"], datos_asset["status"]
+                asset_data["name"], asset_data["tag"], asset_data["status"]
             )
             self.grid_layout.addWidget(tarjeta, fila, columna)
