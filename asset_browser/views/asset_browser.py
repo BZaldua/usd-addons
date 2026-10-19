@@ -1,8 +1,12 @@
 import math
-import random
 
-from components import AssetGridWidget, LoadingWidget, PaginationWidget, SearchBarWidget
-from constants import STATUS_COLORS
+from components import (
+    AssetGridWidget,
+    LoadingWidget,
+    PaginationWidget,
+    SearchBarWidget,
+    ToastWidget,
+)
 from core import Worker
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtGui import QAction
@@ -24,16 +28,8 @@ class AssetBrowserWindow(QMainWindow):
         self.settings_window = None
         self.current_page = 1
 
-        # Mock data
-        self.mock_all_assets = [
-            {
-                "name": f"Asset_Modelo_{i}",
-                "tag": "Model" if i % 2 == 0 else "Lookdev",
-                "status": random.choice(list(STATUS_COLORS.keys())),
-            }
-            for i in range(1, 34)
-        ]
-        self.filtered_assets = self.mock_all_assets.copy()
+        self.assets = []
+        self.filtered_assets = self.assets.copy()
 
         self._init_ui()
         self._top_menu()
@@ -86,13 +82,24 @@ class AssetBrowserWindow(QMainWindow):
 
         self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
-        self.worker.finished.connect(self._on_load_finished)
 
+        self.worker.data_recieved.connect(self._load_data)
+        self.worker.error_happened.connect(self._show_error)
+
+        self.worker.finished.connect(self._on_load_finished)
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
 
         self.thread.start()
+
+    def _load_data(self, data: dict):
+        self.assets = data["assets"]
+        self.filtered_assets = self.assets.copy()
+
+    def _show_error(self, message: str):
+        toast = ToastWidget(message, "err", self)
+        toast.show()
 
     def _on_load_finished(self):
         """Perform view update and enable second Stack view"""
@@ -104,7 +111,7 @@ class AssetBrowserWindow(QMainWindow):
         text = search_txt.lower()
         self.filtered_assets = [
             asset
-            for asset in self.mock_all_assets
+            for asset in self.assets
             if text in asset["name"].lower() or text in asset["tag"].lower()
         ]
         self.current_page = 1
