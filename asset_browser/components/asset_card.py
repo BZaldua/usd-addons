@@ -50,14 +50,14 @@ class AssetCardWidget(QWidget):
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
 
-        # Círculo pequeño a la izquierda
+        # Small status circle
         color_hex = STATUS_COLORS.get(self.status, "#ffffff")
 
         lbl_status = QLabel()
         lbl_status.setFixedSize(4, 4)
         lbl_status.setStyleSheet(f"background-color: {color_hex}; border-radius: 2px;")
 
-        # Texto del estado a la derecha con el mismo color
+        # Status text with same color as circle
         lbl_status_text = QLabel(self.status)
         lbl_status_text.setStyleSheet(
             f"color: {color_hex}; font-weight: 600; font-size: 12px;"
@@ -67,7 +67,7 @@ class AssetCardWidget(QWidget):
         layout_status.addWidget(lbl_status_text)
         layout.addWidget(widget_estado, alignment=Qt.AlignmentFlag.AlignRight)
 
-        # 3. Botón Descargar con Menú Desplegable
+        # 3. Download button
         self.btn_download = QToolButton()
         self.btn_download.setText("Download")
         self.btn_download.setSizePolicy(
@@ -96,7 +96,7 @@ class AssetCardWidget(QWidget):
             }
         """)
 
-        # Menú contextual para el botón
+        # Contextual menu for download button
         self.menu = QMenu(self)
         self.latest_action = QAction("Latest", self)
         self.select_version_action = QAction("Select version", self)
@@ -121,7 +121,7 @@ class AssetCardWidget(QWidget):
 
         self.status_window = AssetVersionsWindow(asset_name="Character_Hero_Model_01")
 
-        # 2. Simulate fetching data from a database or API
+        # 1. Simulate fetching data from a database or API
         mock_fetched_data = [
             {
                 "version": 1,
@@ -139,10 +139,10 @@ class AssetCardWidget(QWidget):
             },
         ]
 
-        # 3. Load the data using the new method
+        # 2. Load the data using the new method
         self.status_window.set_version_data(mock_fetched_data)
 
-        # 4. Show the window (both will stay visible)
+        # 3. Show the window (both will stay visible)
         self.status_window.show()
         self.status_window.activateWindow()
         self.status_window.raise_()
