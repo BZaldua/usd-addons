@@ -3,6 +3,7 @@ from .asset_grid import AssetGridWidget
 from .loader import LoadingWidget
 from .pagination import PaginationWidget
 from .search_bar import SearchBarWidget
+from .toast import ToastWidget
 
 __all__ = [
     AssetCardWidget,
@@ -10,4 +11,5 @@ __all__ = [
     AssetGridWidget,
     PaginationWidget,
     SearchBarWidget,
+    ToastWidget,
 ]
