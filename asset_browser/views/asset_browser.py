@@ -106,9 +106,7 @@ class AssetBrowserWindow(QMainWindow):
     def _filter_assets(self, search_txt):
         text = search_txt.lower()
         self.filtered_assets = [
-            asset
-            for asset in self.assets
-            if text in asset["name"].lower() or text in asset["tag"].lower()
+            asset for asset in self.assets if text in asset["name"].lower()
         ]
         self.current_page = 1
         self._update_view()
