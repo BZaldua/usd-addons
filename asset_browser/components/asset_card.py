@@ -12,7 +12,6 @@ class AssetCardWidget(QWidget):
 
     def _build_card(self):
         self.setFixedSize(160, 184)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(self.asset_name)
 
         layout = QVBoxLayout(self)
