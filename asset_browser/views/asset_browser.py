@@ -12,8 +12,6 @@ from PySide6.QtCore import Qt, QThread
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
-from .settings import SettingsWindow
-
 ELEMENTS_PER_PAGE = 10
 COLUMN_MAX = 5
 
@@ -135,11 +133,6 @@ class AssetBrowserWindow(QMainWindow):
     def _top_menu(self):
         top_menu = self.menuBar()
         menu_files = top_menu.addMenu("Files")
-        menu_preferences = top_menu.addMenu("Preferences")
-
-        action_config = QAction("Settings", self)
-        action_config.setShortcut("Ctrl+Alt+S")
-        action_config.triggered.connect(self._open_settings)
 
         action_refresh = QAction("Refresh", self)
         action_refresh.setShortcut("F5")
@@ -151,11 +144,3 @@ class AssetBrowserWindow(QMainWindow):
 
         menu_files.addAction(action_refresh)
         menu_files.addAction(action_exit)
-        menu_preferences.addAction(action_config)
-
-    def _open_settings(self):
-        if self.settings_window is None:
-            self.settings_window = SettingsWindow(self)
-        self.settings_window.show()
-        self.settings_window.activateWindow()
-        self.settings_window.raise_()
