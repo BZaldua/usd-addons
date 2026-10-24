@@ -1,10 +1,11 @@
 from components import AssetCardWidget
+from constants import COLUMN_MAX
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QScrollArea, QWidget
 
 
 class AssetGridWidget(QScrollArea):
-    def __init__(self, column_max=5, spacing=15, parent=None):
+    def __init__(self, column_max=COLUMN_MAX, spacing=15, parent=None):
         super().__init__(parent)
         self.column_max = column_max
         self.setWidgetResizable(True)

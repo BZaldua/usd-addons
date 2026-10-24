@@ -7,13 +7,11 @@ from components import (
     SearchBarWidget,
     ToastWidget,
 )
+from constants import COLUMN_MAX, ELEMENTS_PER_PAGE
 from core import Worker
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
-
-ELEMENTS_PER_PAGE = 10
-COLUMN_MAX = 5
 
 
 class AssetBrowserWindow(QMainWindow):

@@ -11,3 +11,6 @@ TOAST_STYLES = {
     "warn": {"bg": "#FFC107", "text": "#212121"},
     "err": {"bg": "#F44336", "text": "#ffffff"},
 }
+
+ELEMENTS_PER_PAGE = 10
+COLUMN_MAX = 5
