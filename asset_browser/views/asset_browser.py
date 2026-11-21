@@ -2,6 +2,7 @@ import math
 
 from components import (
     AssetGridWidget,
+    AssetInfoBottomSheet,
     LoadingWidget,
     PaginationWidget,
     SearchBarWidget,
@@ -52,7 +53,10 @@ class AssetBrowserWindow(QMainWindow):
         self.view_stack.addWidget(self.loading_widget)
 
         # View 1: Asset Grid
+        self.asset_info_bottom_sheet = AssetInfoBottomSheet(self, sheet_height=300)
+
         self.asset_grid = AssetGridWidget(column_max=COLUMN_MAX)
+        self.asset_grid.asset_selected.connect(self.asset_info_bottom_sheet.open_sheet)
         self.view_stack.addWidget(self.asset_grid)
 
         # 3. Pagination

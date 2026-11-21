@@ -3,11 +3,13 @@ from typing import List
 from components import AssetCardWidget
 from constants import COLUMN_MAX
 from domain import Asset
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QScrollArea, QWidget
 
 
 class AssetGridWidget(QScrollArea):
+    asset_selected = Signal(Asset)
+
     def __init__(self, column_max=COLUMN_MAX, spacing=15, parent=None):
         super().__init__(parent)
         self.column_max = column_max
@@ -35,4 +37,7 @@ class AssetGridWidget(QScrollArea):
             row = idx // self.column_max
             column = idx % self.column_max
             card = AssetCardWidget(asset)
+
+            card.clicked.connect(self.asset_selected.emit)
+
             self.grid_layout.addWidget(card, row, column)

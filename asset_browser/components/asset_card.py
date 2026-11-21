@@ -1,12 +1,15 @@
 from domain import Asset
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 
 class AssetCardWidget(QWidget):
+    clicked = Signal(Asset)
+
     def __init__(self, asset: Asset):
         super().__init__()
+        self.asset = asset
         self.asset_name = asset["name"]
         self._build_card()
 
@@ -40,7 +43,7 @@ class AssetCardWidget(QWidget):
         self.btn_get.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
-        self.btn_get.clicked.connect(self._on_get_clicked)
+        self.btn_get.clicked.connect(lambda: self.clicked.emit(self.asset))
 
         self.btn_get.setStyleSheet("""
             QToolButton {
@@ -54,6 +57,3 @@ class AssetCardWidget(QWidget):
             }
         """)
         layout.addWidget(self.btn_get)
-
-    def _on_get_clicked(self):
-        print(f"Start rest request to download file {self.asset_name}")
