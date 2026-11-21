@@ -76,7 +76,6 @@ class AssetInfoBottomSheet(QWidget):
         self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
-        # Estilos integrados con el BottomSheet oscuro
         self.table.setStyleSheet("""
             QTableWidget {
                 background-color: #232323;
@@ -99,17 +98,17 @@ class AssetInfoBottomSheet(QWidget):
         """)
 
     def populate_table(self, versions_data: list):
-        """Rellena la tabla con una lista de tuplas/dicts: [(version, status, color_hex), ...]"""
+        """Populate table content with: [(version, status, color_hex), ...]"""
         self.table.setRowCount(len(versions_data))
 
         for row, (version, status, color_hex) in enumerate(versions_data):
-            # 1. Version (numérico)
+            # 1. Version (numeric)
             item_version = QTableWidgetItem()
             item_version.setData(Qt.ItemDataRole.DisplayRole, version)
             item_version.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row, 0, item_version)
 
-            # 2. Status (texto con color)
+            # 2. Status (Colored string)
             item_status = QTableWidgetItem(status)
             item_status.setForeground(QBrush(QColor(color_hex)))
             item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -118,7 +117,7 @@ class AssetInfoBottomSheet(QWidget):
             item_status.setFont(font)
             self.table.setItem(row, 1, item_status)
 
-            # 3. Actions (botones Get y + Info)
+            # 3. Actions (Get & + Info Buttons)
             btn_container = QWidget()
             btn_container.setStyleSheet("background: transparent;")
             btn_layout = QHBoxLayout(btn_container)
@@ -185,7 +184,7 @@ class AssetInfoBottomSheet(QWidget):
     def open_sheet(self, asset_data: dict):
         self.lbl_title.setText(asset_data.get("name", "Asset"))
 
-        # Cargar versiones desde asset_data o usar datos de ejemplo por defecto
+        # Mocked data
         versions = asset_data.get(
             "versions",
             [
