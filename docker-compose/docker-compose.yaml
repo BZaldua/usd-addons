@@ -1,0 +1,11 @@
+services:
+  mockserver:
+    image: mockserver/mockserver:mockserver-5.15.0
+    container_name: mock_ams_usd_api
+    ports:
+      - "8000:1080"
+    environment:
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/mock.json
+      MOCKSERVER_LOG_LEVEL: INFO
+    volumes:
+      - ./mock.json:/config/mock.json:ro
