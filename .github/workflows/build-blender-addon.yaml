@@ -20,6 +20,8 @@ jobs:
         mkdir -p staging/pipeline_tools
         cp -r blender_addon/* staging/pipeline_tools/
         cp -r usd_checker staging/pipeline_tools/
+        cp -r ams_client staging/pipeline_tools/
+        rm -rf staging/pipeline_tools/ams_client/tests
 
     # Build ZIP
     - name: Build Extension ZIP
