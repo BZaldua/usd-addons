@@ -92,9 +92,19 @@ class VersionItem:
 
     @property
     def latest_review(self) -> ReviewEntry:
-        if self.reviews:
-            return self.reviews[0]
-        return ReviewEntry(status="Pending")
+        if not self.reviews:
+            return ReviewEntry(status="Pending")
+        # Support both ascending (oldest first) and descending (newest first) API responses.
+        if any(r.created_at for r in self.reviews):
+            return max(
+                enumerate(self.reviews),
+                key=lambda pair: (pair[1].created_at or "", pair[0]),
+            )[1]
+        return self.reviews[-1]
+
+    @property
+    def is_review_finalized(self) -> bool:
+        return self.latest_review.status.strip().lower() in ("approved", "rejected")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "VersionItem":

@@ -241,6 +241,7 @@ class AMSApiClient:
         author: str,
         comment: str | None = None,
         dependency_paths: list[str | Path] | None = None,
+        dependency_relative_paths: list[str] | None = None,
     ) -> dict[str, Any]:
         """POST /api/v1/assets/{asset_id}/departments/{department_name}/publish"""
         usd_path = Path(usd_file_path)
@@ -251,19 +252,40 @@ class AMSApiClient:
         if comment and comment.strip():
             form_data["comment"] = comment.strip()
 
+        deps = list(dependency_paths or [])
+        if dependency_relative_paths is not None and len(dependency_relative_paths) != len(deps):
+            raise AMSValidationError(
+                "dependency_relative_paths must have the same length as dependency_paths."
+            )
+
+        rel_paths: list[str] = []
         with ExitStack() as stack:
             usd_handle = stack.enter_context(usd_path.open("rb"))
             mime = mimetypes.guess_type(usd_path.name)[0] or "application/octet-stream"
             files: list[tuple[str, tuple[str, Any, str]]] = [
                 ("file", (usd_path.name, usd_handle, mime))
             ]
-            for dep in dependency_paths or []:
+            for idx, dep in enumerate(deps):
                 dep_path = Path(dep)
                 if not dep_path.is_file():
                     raise AMSValidationError(f"Dependency file does not exist: {dep_path}")
                 dep_handle = stack.enter_context(dep_path.open("rb"))
                 dep_mime = mimetypes.guess_type(dep_path.name)[0] or "application/octet-stream"
                 files.append(("dependencies", (dep_path.name, dep_handle, dep_mime)))
+
+                if dependency_relative_paths is not None:
+                    rel = dependency_relative_paths[idx].strip().replace("\\", "/")
+                    while rel.startswith("./"):
+                        rel = rel[2:]
+                else:
+                    try:
+                        rel = dep_path.resolve().relative_to(usd_path.resolve().parent).as_posix()
+                    except ValueError:
+                        rel = dep_path.name
+                rel_paths.append(rel or dep_path.name)
+
+            if rel_paths:
+                form_data["dependency_paths"] = rel_paths
 
             return self._request_json(
                 "POST",
@@ -316,18 +338,19 @@ class AMSApiClient:
         comment: str | None = None,
     ) -> dict[str, Any]:
         """PUT /api/v1/assets/{asset_id}/departments/{department_name}/versions/{version_number}/review"""
-        body: dict[str, Any] = {
-            "status": status,
+        form_data: dict[str, Any] = {
             "reviewer": reviewer.strip(),
-            "comment": comment.strip() if comment and comment.strip() else None,
+            "review_status": status,
         }
+        if comment and comment.strip():
+            form_data["comment"] = comment.strip()
         return self._request_json(
             "PUT",
             (
                 f"/assets/{asset_id}/departments/{department_name}"
                 f"/versions/{version_number}/review"
             ),
-            json_body=body,
+            data=form_data,
         )
 
     # ------------------------------------------------------------------

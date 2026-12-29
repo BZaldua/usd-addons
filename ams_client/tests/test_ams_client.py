@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication
 from ams_client.config import ClientConfig
 from ams_client.core.api_client import AMSApiClient
 from ams_client.core.cache import LocalCacheManager, compute_sha256
-from ams_client.domain import AssetItem, DependencyGraph, DiffResult, ImpactReport
+from ams_client.domain import AssetItem, DependencyGraph, DiffResult, ImpactReport, VersionItem
 from ams_client.exceptions import (
     AMSConflictError,
     AMSIntegrityError,
@@ -117,9 +117,18 @@ class TestAMSApiClient(unittest.TestCase):
                 json_data={"version_number": 1},
             )
             res = self.client.publish_version(
-                1, "model", usd, author="alice", comment="init", dependency_paths=[tex]
+                1,
+                "model",
+                usd,
+                author="alice",
+                comment="init",
+                dependency_paths=[tex],
+                dependency_relative_paths=["textures/albedo.png"],
             )
             self.assertEqual(res["version_number"], 1)
+            call_kwargs = self.client._session.request.call_args.kwargs
+            self.assertEqual(call_kwargs["data"]["dependency_paths"], ["textures/albedo.png"])
+            self.assertEqual(call_kwargs["files"][1][0], "dependencies")
 
             self.client._session.request.return_value = _mock_response(
                 status_code=201,
@@ -150,6 +159,12 @@ class TestAMSApiClient(unittest.TestCase):
             1, "model", 2, status="Approved", reviewer="lead", comment="LGTM"
         )
         self.assertEqual(res["status"], "Approved")
+        call_kwargs = self.client._session.request.call_args.kwargs
+        self.assertEqual(
+            call_kwargs["data"],
+            {"reviewer": "lead", "review_status": "Approved", "comment": "LGTM"},
+        )
+        self.assertIsNone(call_kwargs["json"])
 
     def test_resolve_manifest_and_usdz_and_preview(self) -> None:
         self.client._session.request.return_value = _mock_response(
@@ -263,6 +278,46 @@ class TestCacheAndConfig(unittest.TestCase):
     def test_asset_item_alias(self) -> None:
         item = AssetItem.from_dict({"id": 7, "name": "Ship", "type": "Vehicle"})
         self.assertEqual(item.asset_type, "Vehicle")
+
+    def test_latest_review_and_finalized_order_independent(self) -> None:
+        # Ascending (backend order: Pending first, Approved second)
+        v_asc = VersionItem.from_dict(
+            {
+                "version_number": 1,
+                "reviews": [
+                    {"status": "Pending", "created_at": "2026-12-28T16:39:26Z"},
+                    {"status": "Approved", "created_at": "2026-12-28T16:43:00Z"},
+                ],
+            }
+        )
+        self.assertEqual(v_asc.latest_review.status, "Approved")
+        self.assertTrue(v_asc.is_review_finalized)
+
+        # Descending (newest first)
+        v_desc = VersionItem.from_dict(
+            {
+                "version_number": 2,
+                "reviews": [
+                    {"status": "Rejected", "created_at": "2026-12-28T16:50:00Z"},
+                    {"status": "Pending", "created_at": "2026-12-28T16:39:00Z"},
+                ],
+            }
+        )
+        self.assertEqual(v_desc.latest_review.status, "Rejected")
+        self.assertTrue(v_desc.is_review_finalized)
+
+        # In progress is NOT finalized
+        v_open = VersionItem.from_dict(
+            {
+                "version_number": 3,
+                "reviews": [
+                    {"status": "Pending", "created_at": "2026-12-28T16:00:00Z"},
+                    {"status": "In progress", "created_at": "2026-12-28T16:10:00Z"},
+                ],
+            }
+        )
+        self.assertEqual(v_open.latest_review.status, "In progress")
+        self.assertFalse(v_open.is_review_finalized)
 
 
 class TestLoaderOverlay(unittest.TestCase):

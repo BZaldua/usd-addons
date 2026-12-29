@@ -99,7 +99,7 @@ class VersionsTab(QWidget):
         bottom = QSplitter(Qt.Orientation.Horizontal)
 
         # Review history & submit
-        review_box = QGroupBox("Dailies Review & Immutable History")
+        review_box = QGroupBox("Dailies Review && Immutable History")
         review_layout = QVBoxLayout(review_box)
 
         self.tbl_reviews = QTableWidget(0, 4)
@@ -114,6 +114,15 @@ class VersionsTab(QWidget):
         r_header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         r_header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         review_layout.addWidget(self.tbl_reviews, 1)
+
+        self.lbl_review_lock = QLabel("")
+        self.lbl_review_lock.setWordWrap(True)
+        self.lbl_review_lock.setStyleSheet(
+            "background-color: #263140; color: #b9d4ff; padding: 6px 10px; "
+            "border: 1px solid #3c5475; border-radius: 4px; font-size: 11px;"
+        )
+        self.lbl_review_lock.hide()
+        review_layout.addWidget(self.lbl_review_lock)
 
         form = QFormLayout()
         self.cmb_status = QComboBox()
@@ -185,6 +194,7 @@ class VersionsTab(QWidget):
         self.tbl_versions.setRowCount(0)
         self.tbl_reviews.setRowCount(0)
         self.tbl_deps.setRowCount(0)
+        self._update_review_controls(None)
         self._fetch_departments()
 
     def refresh_current(self) -> None:
@@ -222,9 +232,19 @@ class VersionsTab(QWidget):
         if departments:
             self._fetch_versions()
         else:
+            self._versions = []
             self.tbl_versions.setRowCount(0)
+            self.tbl_reviews.setRowCount(0)
+            self.tbl_deps.setRowCount(0)
+            self._update_review_controls(None)
 
     def _on_department_changed(self, _dept: str) -> None:
+        self._versions = []
+        self.tbl_versions.clearSelection()
+        self.tbl_versions.setRowCount(0)
+        self.tbl_reviews.setRowCount(0)
+        self.tbl_deps.setRowCount(0)
+        self._update_review_controls(None)
         self._fetch_versions()
 
     def _fetch_versions(self) -> None:
@@ -252,6 +272,8 @@ class VersionsTab(QWidget):
         ):
             return
         self._versions = versions
+        self.tbl_versions.blockSignals(True)
+        self.tbl_versions.clearSelection()
         self.tbl_versions.setRowCount(len(versions))
         for row, v in enumerate(versions):
             ver_item = QTableWidgetItem(f"v{v.version_number:03d}")
@@ -267,10 +289,12 @@ class VersionsTab(QWidget):
             self.tbl_versions.setItem(row, 5, QTableWidgetItem(v.comment or ""))
 
         if versions:
+            self.tbl_versions.setCurrentCell(0, 0)
             self.tbl_versions.selectRow(0)
-        else:
-            self.tbl_reviews.setRowCount(0)
-            self.tbl_deps.setRowCount(0)
+        self.tbl_versions.blockSignals(False)
+
+        # Always refresh details panels even when row 0 was already selected.
+        self._on_version_selected()
 
     def _selected_version(self) -> VersionItem | None:
         row = self.tbl_versions.currentRow()
@@ -278,8 +302,30 @@ class VersionsTab(QWidget):
             return None
         return self._versions[row]
 
+    def _update_review_controls(self, version: VersionItem | None) -> None:
+        if version is None:
+            locked = True
+            self.lbl_review_lock.hide()
+        elif version.is_review_finalized:
+            locked = True
+            final_status = version.latest_review.status
+            self.lbl_review_lock.setText(
+                f"Review finalized as <b>{final_status}</b>. "
+                "Immutable review history cannot be modified."
+            )
+            self.lbl_review_lock.show()
+        else:
+            locked = False
+            self.lbl_review_lock.hide()
+
+        self.cmb_status.setEnabled(not locked)
+        self.txt_reviewer.setEnabled(not locked)
+        self.txt_review_comment.setEnabled(not locked)
+        self.btn_submit_review.setEnabled(not locked)
+
     def _on_version_selected(self) -> None:
         version = self._selected_version()
+        self._update_review_controls(version)
         if version is None:
             self.tbl_reviews.setRowCount(0)
             self.tbl_deps.setRowCount(0)
@@ -313,6 +359,13 @@ class VersionsTab(QWidget):
         if self._asset is None or version is None or not dept:
             self.notify.emit("Select a department version first.", "warn")
             return
+        if version.is_review_finalized:
+            self.notify.emit(
+                f"Version v{version.version_number:03d} is already finalized "
+                f"({version.latest_review.status}) and cannot be changed.",
+                "info",
+            )
+            return
         reviewer = self.txt_reviewer.text().strip()
         if not reviewer:
             self.notify.emit("Reviewer name is required.", "warn")
@@ -338,7 +391,7 @@ class VersionsTab(QWidget):
             on_error=lambda exc: self.notify.emit(str(exc), "err"),
             on_finished=lambda: (
                 self.loader.hide_loading(),
-                self.btn_submit_review.setEnabled(True),
+                self._update_review_controls(self._selected_version()),
             ),
         )
 

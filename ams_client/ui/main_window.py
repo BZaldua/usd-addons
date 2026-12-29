@@ -198,11 +198,11 @@ class AMSMainWindow(QMainWindow):
         )
         self.publish_tab.published.connect(self._on_version_published)
 
-        self.tabs.addTab(self.overview_tab, "Overview & Resolve")
-        self.tabs.addTab(self.versions_tab, "Versions & Reviews")
+        self.tabs.addTab(self.overview_tab, "Overview && Resolve")
+        self.tabs.addTab(self.versions_tab, "Versions && Reviews")
         self.tabs.addTab(self.publish_tab, "Publish")
-        self.tabs.addTab(self.dependencies_tab, "Dependencies & Impact")
-        self.tabs.addTab(self.diff_tab, "Diff & Compare")
+        self.tabs.addTab(self.dependencies_tab, "Dependencies && Impact")
+        self.tabs.addTab(self.diff_tab, "Diff && Compare")
         insp_layout.addWidget(self.tabs, 1)
 
         self.right_stack.addWidget(inspector)

@@ -28,6 +28,7 @@ from ...constants import STATUS_COLORS
 from ...core.api_client import AMSApiClient
 from ...core.workers import TaskManager
 from ...domain import AssetItem, DependencyGraph, ImpactReport
+from ...exceptions import AMSNotFoundError
 from ..components.loader import LoadingOverlay
 from ..components.status_badge import StatusBadge
 
@@ -264,9 +265,26 @@ class DependenciesTab(QWidget):
             version_number=ver,
             include_tree=include_tree,
             on_success=lambda g: self._render_graph(asset, g),
-            on_error=lambda exc: self.notify.emit(str(exc), "err"),
+            on_error=self._on_graph_error,
             on_finished=self.loader.hide_loading,
         )
+
+    def _on_graph_error(self, exc: Exception) -> None:
+        if isinstance(exc, AMSNotFoundError):
+            self.tree_graph.clear()
+            self.tree_graph.addTopLevelItem(
+                QTreeWidgetItem(["No approved master assembly available yet.", ""])
+            )
+            self.tbl_broken.setRowCount(0)
+            self.tbl_edges.setRowCount(0)
+            self.kpi_layers._val_label.setText("0")  # type: ignore[attr-defined]
+            self.kpi_assets._val_label.setText("0")  # type: ignore[attr-defined]
+            self.kpi_edges._val_label.setText("0")  # type: ignore[attr-defined]
+            self.kpi_broken._val_label.setText("0")  # type: ignore[attr-defined]
+            self.kpi_cycles._val_label.setText("No")  # type: ignore[attr-defined]
+            self.notify.emit("No approved master found for dependency graph.", "info")
+            return
+        self.notify.emit(str(exc), "err")
 
     def _fetch_impact(self) -> None:
         if self._asset is None:
@@ -277,9 +295,18 @@ class DependenciesTab(QWidget):
             self._api.get_impact,
             asset.id,
             on_success=lambda report: self._render_impact(asset, report),
-            on_error=lambda exc: self.notify.emit(str(exc), "err"),
+            on_error=self._on_impact_error,
             on_finished=self.loader.hide_loading,
         )
+
+    def _on_impact_error(self, exc: Exception) -> None:
+        if isinstance(exc, AMSNotFoundError):
+            self.tbl_masters[1].setRowCount(0)
+            self.tbl_affected_assets[1].setRowCount(0)
+            self.tbl_affected_scenes[1].setRowCount(0)
+            self.notify.emit("No approved master found for impact analysis.", "info")
+            return
+        self.notify.emit(str(exc), "err")
 
     # ------------------------------------------------------------------
     # Renderers

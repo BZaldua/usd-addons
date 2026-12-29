@@ -282,12 +282,22 @@ class DiffTab(QWidget):
             include_tree=include_tree,
             include_image=include_image,
             on_success=lambda res: self._on_diff_loaded(asset, res, include_image),
-            on_error=lambda exc: self.notify.emit(str(exc), "err"),
+            on_error=self._on_diff_error,
             on_finished=lambda: (
                 self.loader.hide_loading(),
                 self.btn_compare.setEnabled(True),
             ),
         )
+
+    def _on_diff_error(self, exc: Exception) -> None:
+        if isinstance(exc, AMSNotFoundError):
+            self.notify.emit(
+                "No approved master versions available yet for comparison.",
+                "info",
+            )
+            self.lbl_img_note.setText("No master versions found yet.")
+            return
+        self.notify.emit(str(exc), "err")
 
     def _on_diff_loaded(
         self, asset: AssetItem, diff: DiffResult, include_image: bool

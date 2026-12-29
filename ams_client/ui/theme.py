@@ -74,6 +74,7 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox {
     border: 1px solid #363d48;
     border-radius: 4px;
     padding: 5px 8px;
+    min-height: 20px;
     selection-background-color: #2a75d3;
 }
 
@@ -87,6 +88,7 @@ QPushButton {
     border: 1px solid #3f4754;
     border-radius: 4px;
     padding: 6px 12px;
+    min-height: 20px;
     font-weight: 500;
 }
 

@@ -24,7 +24,7 @@ class _ToastItem(QWidget):
         label.setStyleSheet(
             f"QLabel {{ background-color: {style['bg']}; color: {style['text']}; "
             "font-size: 12px; font-weight: 600; padding: 10px 16px; "
-            "border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.25); }}"
+            "border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.25); }"
         )
         layout.addWidget(label)
         self.adjustSize()
@@ -56,10 +56,16 @@ class ToastManager:
             self._reposition()
 
     def _reposition(self) -> None:
-        rect = self._host.rect()
+        try:
+            rect = self._host.rect()
+        except RuntimeError:
+            return
         y = rect.bottom() - 36
         for toast in reversed(self._items):
-            y -= toast.height()
-            x = rect.right() - toast.width() - 18
-            toast.move(max(12, x), max(12, y))
-            y -= 8
+            try:
+                y -= toast.height()
+                x = rect.right() - toast.width() - 18
+                toast.move(max(12, x), max(12, y))
+                y -= 8
+            except RuntimeError:
+                continue

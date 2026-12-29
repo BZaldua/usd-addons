@@ -273,6 +273,7 @@ class OverviewTab(QWidget):
     def _on_preview_error(self, exc: Exception) -> None:
         if isinstance(exc, AMSNotFoundError):
             self.lbl_preview.setText("No master turntable preview rendered yet.")
+            self.notify.emit("No approved master preview available yet.", "info")
             return
         self.lbl_preview.setText(f"Failed to load preview:\n{exc}")
         self.notify.emit(str(exc), "warn")
@@ -344,7 +345,12 @@ class OverviewTab(QWidget):
                 cur, tot, f"Downloading {asset.name}.usdz..."
             ),
             on_success=lambda path: self._on_usdz_ready(path, import_blender=import_blender),
-            on_error=lambda exc: self.notify.emit(str(exc), "err"),
+            on_error=lambda exc: self.notify.emit(
+                "No approved master assembly available yet."
+                if isinstance(exc, AMSNotFoundError)
+                else str(exc),
+                "info" if isinstance(exc, AMSNotFoundError) else "err",
+            ),
             on_finished=self._finish_resolve,
             inject_progress=True,
         )
@@ -402,9 +408,12 @@ class OverviewTab(QWidget):
             self.tbl_manifest.setItem(row, 3, QTableWidgetItem(size_text))
 
     def _on_manifest_error(self, exc: Exception) -> None:
+        if isinstance(exc, AMSNotFoundError):
+            self.lbl_manifest_info.setText("No approved master assembly yet.")
+            self.notify.emit("No approved master manifest available yet.", "info")
+            return
         self.lbl_manifest_info.setText(f"Manifest unavailable: {exc}")
-        if not isinstance(exc, AMSNotFoundError):
-            self.notify.emit(str(exc), "warn")
+        self.notify.emit(str(exc), "warn")
 
     def _selected_manifest_entry(self) -> ManifestFile | None:
         if self._manifest is None:
