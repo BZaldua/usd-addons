@@ -4,7 +4,7 @@ bl_info = {
     "version": (1, 0),
     "blender": (5, 2, 1),
     "location": "TopBar > Pipeline tools",
-    "description": "Personalized pipeline tools",
+    "description": "Personalized pipeline tools (Sanity Check & USD AMS Client)",
     "category": "Development",
 }
 
@@ -14,6 +14,7 @@ import tempfile
 
 import bpy
 
+from .ams_client.blender import addon_operator as ams_addon_operator
 from .usd_checker.errors import SanityCheckException
 from .usd_checker.ui_window import SanityCheckWindow
 
@@ -108,6 +109,11 @@ class TOPBAR_MT_pipeline_tools_menu(bpy.types.Menu):
     def draw(self, ctx):
         layout = self.layout
         layout.operator("wm.open_sanity_check", text="Sanity Check", icon="CHECKMARK")
+        layout.operator(
+            "wm.open_usd_ams_client",
+            text="USD AMS Client",
+            icon="ASSET_MANAGER",
+        )
 
 
 def draw_menu_in_topbar(self, ctx):
@@ -117,6 +123,7 @@ def draw_menu_in_topbar(self, ctx):
 
 def register():
     bpy.utils.register_class(WM_OT_open_sanity_check)
+    ams_addon_operator.register(add_topbar_menu=False)
     bpy.utils.register_class(TOPBAR_MT_pipeline_tools_menu)
     bpy.types.TOPBAR_MT_editor_menus.append(draw_menu_in_topbar)
 
@@ -129,4 +136,5 @@ def unregister():
 
     bpy.types.TOPBAR_MT_editor_menus.remove(draw_menu_in_topbar)
     bpy.utils.unregister_class(TOPBAR_MT_pipeline_tools_menu)
+    ams_addon_operator.unregister()
     bpy.utils.unregister_class(WM_OT_open_sanity_check)

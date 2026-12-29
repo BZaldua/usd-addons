@@ -1,0 +1,877 @@
+[
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/types"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "types": [
+          "Char",
+          "Prop",
+          "Env",
+          "Vehicle",
+          "FX",
+          "Set",
+          "Scene",
+          "Shot"
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/api/v1/assets",
+      "body": {
+        "type": "JSON",
+        "json": {
+          "name": "Conflict_Asset"
+        },
+        "matchType": "ONLY_MATCHING_FIELDS"
+      }
+    },
+    "httpResponse": {
+      "statusCode": 409,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "detail": "Asset 'Conflict_Asset' already exists with a different asset_type."
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/api/v1/assets"
+    },
+    "httpResponse": {
+      "statusCode": 201,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "id": 99,
+        "name": "New_Studio_Asset",
+        "asset_type": "Prop",
+        "media": null,
+        "latest_master_version": null
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/api/v1/assets/.*/departments/.*/versions/.*/dependencies"
+    },
+    "httpResponse": {
+      "statusCode": 201,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "name": "albedo_1001.png",
+        "relative_path": "./textures/albedo_1001.png",
+        "storage_key": "assets/robot/lookdev/v003/textures/albedo_1001.png",
+        "sha256": "3b9c5e72f1d84a02c1b4d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9",
+        "size_bytes": 184320
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "PUT",
+      "path": "/api/v1/assets/.*/departments/.*/versions/.*/review"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "status": "Approved",
+        "reviewer": "Amanda Doe",
+        "comment": "Looks great in dailies. Master assembly build queued.",
+        "master_build_task_id": "celery-mock-task-001"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/api/v1/assets/.*/departments/.*/publish"
+    },
+    "httpResponse": {
+      "statusCode": 201,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "version_number": 5,
+        "usd_format": "usda",
+        "storage_key": "assets/robot/model/v005/robot_model_v005.usda",
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "author": "John Doe",
+        "validation": {
+          "passed": true,
+          "defaultPrim": "AssetRoot",
+          "upAxis": "Y",
+          "metersPerUnit": 1.0
+        },
+        "dependencies": []
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/departments/.*/versions"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "versions": [
+          {
+            "version_number": 4,
+            "storage_key": "assets/villain/model/v004/villain_model_v004.usdc",
+            "usd_format": "usdc",
+            "author": "John Doe",
+            "sha256": "8e41f57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "comment": "Refined shoulder topology and UVs",
+            "created_at": "2026-12-20T14:22:00Z",
+            "review": {
+              "status": "Pending",
+              "reviewer": "Amanda Doe",
+              "comment": null
+            },
+            "reviews": [
+              {
+                "status": "Pending",
+                "reviewer": "Amanda Doe",
+                "comment": "Queued for dailies review",
+                "created_at": "2026-12-20T14:25:00Z"
+              }
+            ],
+            "dependencies": [
+              {
+                "name": "albedo.png",
+                "relative_path": "./textures/albedo.png",
+                "storage_key": "assets/villain/model/v004/textures/albedo.png",
+                "sha256": "111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0000"
+              }
+            ]
+          },
+          {
+            "version_number": 3,
+            "storage_key": "assets/villain/model/v003/villain_model_v003.usdc",
+            "usd_format": "usdc",
+            "author": "John Doe",
+            "sha256": "7a31f57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "comment": "Approved hero silhouette",
+            "created_at": "2026-12-18T11:10:00Z",
+            "review": {
+              "status": "Approved",
+              "reviewer": "Amanda Doe",
+              "comment": "Approved for rigging and lookdev."
+            },
+            "reviews": [
+              {
+                "status": "Approved",
+                "reviewer": "Amanda Doe",
+                "comment": "Approved for rigging and lookdev.",
+                "created_at": "2026-12-18T16:40:00Z"
+              },
+              {
+                "status": "In progress",
+                "reviewer": "Amanda Doe",
+                "comment": "Checking silhouette against turntables.",
+                "created_at": "2026-12-18T13:05:00Z"
+              }
+            ],
+            "dependencies": [
+              {
+                "name": "albedo.png",
+                "relative_path": "./textures/albedo.png",
+                "storage_key": "assets/villain/model/v003/textures/albedo.png",
+                "sha256": "aaaa22223333444455556666777788889999aaaabbbbccccddddeeeeffff1111"
+              },
+              {
+                "name": "roughness.png",
+                "relative_path": "./textures/roughness.png",
+                "storage_key": "assets/villain/model/v003/textures/roughness.png",
+                "sha256": "bbbb22223333444455556666777788889999aaaabbbbccccddddeeeeffff2222"
+              }
+            ]
+          },
+          {
+            "version_number": 2,
+            "storage_key": "assets/villain/model/v002/villain_model_v002.usda",
+            "usd_format": "usda",
+            "author": "Jane Smith",
+            "sha256": "5c21f57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "comment": "Secondary armor pass",
+            "created_at": "2026-12-15T09:15:00Z",
+            "review": {
+              "status": "Rejected",
+              "reviewer": "Amanda Doe",
+              "comment": "Not quite there \u2014 widen collar proportions."
+            },
+            "reviews": [
+              {
+                "status": "Rejected",
+                "reviewer": "Amanda Doe",
+                "comment": "Not quite there \u2014 widen collar proportions.",
+                "created_at": "2026-12-15T15:30:00Z"
+              },
+              {
+                "status": "Dismissed",
+                "reviewer": null,
+                "comment": "Superseded by v003.",
+                "created_at": "2026-12-16T08:00:00Z"
+              }
+            ],
+            "dependencies": []
+          },
+          {
+            "version_number": 1,
+            "storage_key": "assets/villain/model/v001/villain_model_v001.usda",
+            "usd_format": "usda",
+            "author": "John Doe",
+            "sha256": "4b11f57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "comment": "Initial blockout",
+            "created_at": "2026-12-10T10:00:00Z",
+            "review": {
+              "status": "Rejected",
+              "reviewer": "Amanda Doe",
+              "comment": "Highlight colors and clean up naming."
+            },
+            "reviews": [
+              {
+                "status": "Rejected",
+                "reviewer": "Amanda Doe",
+                "comment": "Highlight colors and clean up naming.",
+                "created_at": "2026-12-10T17:00:00Z"
+              }
+            ],
+            "dependencies": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/departments"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "departments": [
+          "model",
+          "rig",
+          "cfx",
+          "lookdev",
+          "anim"
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/resolve/manifest"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "asset_id": 1,
+        "asset_name": "Villain",
+        "master_version": 3,
+        "expires_in_seconds": 3600,
+        "master": {
+          "role": "master",
+          "path": "assets/villain/villain_master_v003.usda",
+          "url": "http://localhost:8000/api/v1/assets/1/resolve",
+          "sha256": "f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2",
+          "size_bytes": 4280
+        },
+        "layers": [
+          {
+            "role": "layer",
+            "path": "assets/villain/model/v003/model.usda",
+            "url": "http://localhost:9000/ams/assets/villain/model/v003/model.usda?mock=1",
+            "sha256": "7a31f57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "size_bytes": 184320
+          },
+          {
+            "role": "layer",
+            "path": "assets/villain/rig/v002/rig.usda",
+            "url": "http://localhost:9000/ams/assets/villain/rig/v002/rig.usda?mock=1",
+            "sha256": "2d41e57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "size_bytes": 92160
+          },
+          {
+            "role": "layer",
+            "path": "assets/villain/lookdev/v001/lookdev.usda",
+            "url": "http://localhost:9000/ams/assets/villain/lookdev/v001/lookdev.usda?mock=1",
+            "sha256": "3e51e57c2d0f4a19912b5e67c8a9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7",
+            "size_bytes": 18432
+          }
+        ],
+        "dependencies": [
+          {
+            "role": "dependency",
+            "path": "assets/villain/lookdev/v001/textures/albedo.png",
+            "url": "http://localhost:9000/ams/assets/villain/lookdev/v001/textures/albedo.png?mock=1",
+            "sha256": "aaaa22223333444455556666777788889999aaaabbbbccccddddeeeeffff1111",
+            "size_bytes": 262144
+          }
+        ],
+        "preview": {
+          "role": "preview",
+          "path": "assets/villain/villain_master_v003_preview.gif",
+          "url": "http://localhost:8000/api/v1/assets/1/preview",
+          "sha256": "cccc22223333444455556666777788889999aaaabbbbccccddddeeeeffff3333",
+          "size_bytes": 3515
+        }
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/resolve"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "model/vnd.usdz+zip"
+        ]
+      },
+      "body": {
+        "type": "BINARY",
+        "base64Bytes": "UEsDBBQAAAAAANWInF0RzBsLbAAAAGwAAAAWAAAAcm9ib3RfbWFzdGVyX3YwMDEudXNkYSN1c2RhIDEuMAooCiAgICBkZWZhdWx0UHJpbSA9ICJBc3NldFJvb3QiCiAgICBtZXRlcnNQZXJVbml0ID0gMQogICAgdXBBeGlzID0gIlkiCikKZGVmIFhmb3JtICJBc3NldFJvb3QiIHt9ClBLAQIUABQAAAAAANWInF0RzBsLbAAAAGwAAAAWAAAAAAAAAAAAAACAAQAAAAByb2JvdF9tYXN0ZXJfdjAwMS51c2RhUEsFBgAAAAABAAEARAAAAKAAAAAAAA=="
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/preview"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "image/gif"
+        ]
+      },
+      "body": {
+        "type": "BINARY",
+        "base64Bytes": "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AAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAD/BAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAAAEAAEAAAAAQAAAABAAAEiVJkkQAAAAQAAAABAAAAAEAAEAAAAAQAABJlCRJEiUBAEAAAAAQAAAA/wQAAAABAABAAIAkUZIkSZQkCQABAABAAAAAEAAAAAQAAAABAJJESZIkUZIkCQQAAAABAABAAAAAEAAAAAQASBIlSZJESZIkUQAAAAQAAAABAABAAAAAEAAgSZQkSRIlSZJESQAAEAAAAAQAAAABAABAAIAkUZIkSZQkSRIlSQBAAAAAEAAAAAQAAAABAJBESZIkUZIkSZQkCQABAABAAAAAEAAAAAQAQBIlSZJESZIkUZIkCQQAAAABAABAAAAAEAAASJQkSRIlSZJESZIkEQAAAAQAAAABAABAAAAgUZIkSZQkSRIlSZJECQAAEAAAAAQAAAABAABESZIkUZIkSf+UJEkSJQEAQAAAABAAAAAEAAAAJUmSREmSJFGSJEmUJAAAAQAAQAAAABAAAACEJEkSJUmSREmSJFGSBAAEAAAAAQAAQAAAABCQJEmUJEkSJUmSREmSABAAAAAEAAAAAQAAQACSJFGSJEmUJEkSJUkSQAAAABAAAAAEAAAAAUCSREmSJFGSJEmUJEkCAQAAQAAAABAAAAAEAEgSJUmSREmSJFGSJEkEAAAAAQAAQAAAABAAAEmUJEkSJUmSREmSJFEAAAAEAAAAAQAAQAAAIFGSJEmUJEkSJUmSRAkAABAAAAAEAAAAAQAAREmSJFGSJEmUJEkSJQEAQAAAABAAAAD/BAAAACFJkkRJkiRRkiRJlAQAAAEAAEAAAAAQAAAABCRJEiVJkkRJkiRRkgAABAAAAAEAAEAAAAAQACRJlCRJEiVJkkRJAgAQAAAABAAAAAEAAEAAgCRRkiRJlCRJEiVJAEAAAAAQAAAABAAAAAEAgERJkiRRkiRJlCQBAAEAAEAAAAAQAAAABAAAACVJkkRJkiRRkgQABAAAAAEAAEAAAAAQAAAABCRJEiVJkkRJEgAQAAAABAAAAAEAAEAAAAAQACRJlCRJEiVJAEAAAAAQAAAABAAAAAEAAEAAACBRkiRJlCQAAAEAAEAAAAAQAAAABAAAAAEAAEBIkiRREgAA/wQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAMS2bRu3bdvGbdu2cdu2bdy2bRu3bdvGDQAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAAAQAAAABAABAAAAAEAAAALIEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAAAAAEAAAAAQAAQAAAABAFADs="
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/dependencies/graph"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "asset_name": "Villain",
+        "master_version": 3,
+        "has_cycles": false,
+        "layers": [
+          "assets/villain/villain_master_v003.usda",
+          "assets/villain/model/v003/model.usda",
+          "assets/villain/rig/v002/rig.usda",
+          "assets/villain/lookdev/v001/lookdev.usda"
+        ],
+        "assets": [
+          "assets/villain/lookdev/v001/textures/albedo.png",
+          "assets/villain/lookdev/v001/textures/roughness.png"
+        ],
+        "edges": [
+          {
+            "source": "assets/villain/villain_master_v003.usda",
+            "target": "assets/villain/model/v003/model.usda",
+            "arc_type": "payload",
+            "status": "resolved"
+          },
+          {
+            "source": "assets/villain/villain_master_v003.usda",
+            "target": "assets/villain/rig/v002/rig.usda",
+            "arc_type": "reference",
+            "status": "resolved"
+          },
+          {
+            "source": "assets/villain/villain_master_v003.usda",
+            "target": "assets/villain/lookdev/v001/lookdev.usda",
+            "arc_type": "reference",
+            "status": "resolved"
+          },
+          {
+            "source": "assets/villain/lookdev/v001/lookdev.usda",
+            "target": "./textures/albedo.png",
+            "arc_type": "asset_path",
+            "status": "resolved"
+          },
+          {
+            "source": "assets/villain/lookdev/v001/lookdev.usda",
+            "target": "./textures/missing_normal.png",
+            "arc_type": "asset_path",
+            "status": "missing_in_storage"
+          }
+        ],
+        "broken_paths": [
+          {
+            "source": "assets/villain/lookdev/v001/lookdev.usda",
+            "target": "./textures/missing_normal.png",
+            "arc_type": "asset_path",
+            "reason": "missing_in_storage"
+          },
+          {
+            "source": "assets/villain/rig/v002/rig.usda",
+            "target": "C:/temp/legacy_ref.usda",
+            "arc_type": "reference",
+            "reason": "non_portable_path"
+          }
+        ],
+        "tree": {
+          "path": "assets/villain/villain_master_v003.usda",
+          "arc_type": "root",
+          "status": "resolved",
+          "children": [
+            {
+              "path": "assets/villain/model/v003/model.usda",
+              "arc_type": "payload",
+              "status": "resolved",
+              "children": []
+            },
+            {
+              "path": "assets/villain/rig/v002/rig.usda",
+              "arc_type": "reference",
+              "status": "resolved",
+              "children": [
+                {
+                  "path": "assets/villain/model/v003/model.usda",
+                  "arc_type": "reference",
+                  "status": "resolved",
+                  "is_shared": true,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "path": "assets/villain/lookdev/v001/lookdev.usda",
+              "arc_type": "reference",
+              "status": "resolved",
+              "children": [
+                {
+                  "path": "./textures/albedo.png",
+                  "arc_type": "asset_path",
+                  "status": "resolved",
+                  "children": []
+                },
+                {
+                  "path": "./textures/missing_normal.png",
+                  "arc_type": "asset_path",
+                  "status": "missing_in_storage",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        "downstream_impact": {
+          "affected_assets_count": 2,
+          "affected_scenes_count": 2
+        }
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/impact"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "asset_id": 1,
+        "asset_name": "Villain",
+        "affected_masters": [
+          {
+            "name": "villain_master_v003.usda",
+            "version_number": 3,
+            "relation": "component_payload"
+          },
+          {
+            "name": "villain_master_v002.usda",
+            "version_number": 2,
+            "relation": "component_payload"
+          }
+        ],
+        "affected_assets": [
+          {
+            "name": "Castle_Keep",
+            "asset_type": "Env",
+            "depth": 1
+          },
+          {
+            "name": "Dark_Forest",
+            "asset_type": "Env",
+            "depth": 2
+          }
+        ],
+        "affected_scenes": [
+          {
+            "name": "EP01_SQ010_SH020",
+            "asset_type": "shot",
+            "depth": 1
+          },
+          {
+            "name": "EP01_SQ010_CastleCourtyard",
+            "asset_type": "scene",
+            "depth": 2
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/diff/image"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "image/png"
+        ]
+      },
+      "body": {
+        "type": "BINARY",
+        "base64Bytes": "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"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets/.*/diff"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "asset_id": 1,
+        "asset_name": "Villain",
+        "v1": 1,
+        "v2": 2,
+        "geometry": {
+          "vertex_delta": 148,
+          "polygon_delta": 132,
+          "v1_vertices": 512,
+          "v2_vertices": 660,
+          "v1_polygons": 480,
+          "v2_polygons": 612
+        },
+        "meshes": [
+          {
+            "path": "/AssetRoot/Body_Geo",
+            "status": "modified",
+            "v1_vertices": 320,
+            "v2_vertices": 412,
+            "vertex_delta": 92,
+            "v1_polygons": 300,
+            "v2_polygons": 384,
+            "polygon_delta": 84
+          },
+          {
+            "path": "/AssetRoot/Head_Geo",
+            "status": "modified",
+            "v1_vertices": 192,
+            "v2_vertices": 192,
+            "vertex_delta": 0,
+            "v1_polygons": 180,
+            "v2_polygons": 180,
+            "polygon_delta": 0
+          },
+          {
+            "path": "/AssetRoot/Cape_Geo",
+            "status": "added",
+            "v1_vertices": 0,
+            "v2_vertices": 56,
+            "vertex_delta": 56,
+            "v1_polygons": 0,
+            "v2_polygons": 48,
+            "polygon_delta": 48
+          }
+        ],
+        "prim_tree": {
+          "added": [
+            "/AssetRoot/Cape_Geo",
+            "/AssetRoot/Looks/Cape_Mat"
+          ],
+          "removed": [
+            "/AssetRoot/Legacy_Proxy"
+          ],
+          "type_changed": [
+            {
+              "path": "/AssetRoot/Antenna_Geo",
+              "old_type": "Scope",
+              "new_type": "Mesh"
+            }
+          ],
+          "tree": {
+            "path": "/AssetRoot",
+            "type": "Xform",
+            "status": "modified",
+            "children": [
+              {
+                "path": "/AssetRoot/Body_Geo",
+                "type": "Mesh",
+                "status": "modified",
+                "children": []
+              },
+              {
+                "path": "/AssetRoot/Head_Geo",
+                "type": "Mesh",
+                "status": "unchanged",
+                "children": []
+              },
+              {
+                "path": "/AssetRoot/Cape_Geo",
+                "type": "Mesh",
+                "status": "added",
+                "children": []
+              },
+              {
+                "path": "/AssetRoot/Legacy_Proxy",
+                "type": "Mesh",
+                "status": "removed",
+                "children": []
+              },
+              {
+                "path": "/AssetRoot/Antenna_Geo",
+                "type": "Mesh",
+                "status": "type_changed",
+                "children": []
+              }
+            ]
+          }
+        },
+        "materials": {
+          "added": [
+            "/AssetRoot/Looks/Cape_Mat"
+          ],
+          "removed": [
+            "/AssetRoot/Looks/OldArmor_Mat"
+          ],
+          "binding_changes": [
+            {
+              "prim_path": "/AssetRoot/Body_Geo",
+              "v1_material": "/AssetRoot/Looks/OldArmor_Mat",
+              "v2_material": "/AssetRoot/Looks/HeroArmor_Mat"
+            }
+          ]
+        },
+        "side_by_side_image": {
+          "available": true,
+          "source": "preview_frames",
+          "url": "http://localhost:8000/api/v1/assets/1/diff/image?v1=1&v2=2"
+        }
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/api/v1/assets"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ]
+      },
+      "body": {
+        "assets": [
+          {
+            "id": 1,
+            "name": "Villain",
+            "type": "Char",
+            "asset_type": "Char",
+            "media": null,
+            "latest_master_version": 3
+          },
+          {
+            "id": 2,
+            "name": "Dragon",
+            "type": "Char",
+            "asset_type": "Char",
+            "media": null,
+            "latest_master_version": 2
+          },
+          {
+            "id": 3,
+            "name": "Sword_Legendary",
+            "type": "Prop",
+            "asset_type": "Prop",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 4,
+            "name": "Chest_Wood",
+            "type": "Prop",
+            "asset_type": "Prop",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 5,
+            "name": "Dark_Forest",
+            "type": "Env",
+            "asset_type": "Env",
+            "media": null,
+            "latest_master_version": 2
+          },
+          {
+            "id": 6,
+            "name": "Castle_Keep",
+            "type": "Env",
+            "asset_type": "Env",
+            "media": null,
+            "latest_master_version": 4
+          },
+          {
+            "id": 7,
+            "name": "Spaceship_Fighter",
+            "type": "Vehicle",
+            "asset_type": "Vehicle",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 8,
+            "name": "Hoverbike",
+            "type": "Vehicle",
+            "asset_type": "Vehicle",
+            "media": null,
+            "latest_master_version": 2
+          },
+          {
+            "id": 9,
+            "name": "Explosion_Large",
+            "type": "FX",
+            "asset_type": "FX",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 10,
+            "name": "Magic_Portal",
+            "type": "FX",
+            "asset_type": "FX",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 11,
+            "name": "Robot_Guard",
+            "type": "Char",
+            "asset_type": "Char",
+            "media": null,
+            "latest_master_version": 3
+          },
+          {
+            "id": 12,
+            "name": "Potion_Red",
+            "type": "Prop",
+            "asset_type": "Prop",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 13,
+            "name": "SciFi_Corridor",
+            "type": "Env",
+            "asset_type": "Env",
+            "media": null,
+            "latest_master_version": 2
+          },
+          {
+            "id": 14,
+            "name": "Steampunk_Train",
+            "type": "Vehicle",
+            "asset_type": "Vehicle",
+            "media": null,
+            "latest_master_version": 1
+          },
+          {
+            "id": 15,
+            "name": "Laser_Beam",
+            "type": "FX",
+            "asset_type": "FX",
+            "media": null,
+            "latest_master_version": 1
+          }
+        ]
+      }
+    }
+  }
+]
