@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...constants import REVIEW_STATUSES
+from ...constants import DEFAULT_VARIANT_NAME, REVIEW_STATUSES
 from ...core.api_client import AMSApiClient
 from ...core.workers import TaskManager
 from ...domain import AssetItem, VersionItem
@@ -60,13 +60,28 @@ class VersionsTab(QWidget):
         root.setContentsMargins(10, 10, 10, 10)
         root.setSpacing(8)
 
-        # Department toolbar
+        # Department & variant toolbar
         top_row = QHBoxLayout()
         top_row.addWidget(QLabel("Department:"))
         self.cmb_dept = QComboBox()
-        self.cmb_dept.setMinimumWidth(160)
+        self.cmb_dept.setMinimumWidth(145)
         self.cmb_dept.currentTextChanged.connect(self._on_department_changed)
         top_row.addWidget(self.cmb_dept)
+
+        top_row.addWidget(QLabel("Variant:"))
+        self.cmb_variant = QComboBox()
+        self.cmb_variant.setEditable(True)
+        self.cmb_variant.setMinimumWidth(135)
+        self.cmb_variant.addItem("All variants", "")
+        self.cmb_variant.addItem(DEFAULT_VARIANT_NAME, DEFAULT_VARIANT_NAME)
+        self.cmb_variant.currentIndexChanged.connect(
+            lambda _idx: self._on_variant_filter_changed()
+        )
+        if self.cmb_variant.lineEdit() is not None:
+            self.cmb_variant.lineEdit().editingFinished.connect(
+                self._on_variant_filter_changed
+            )
+        top_row.addWidget(self.cmb_variant)
 
         self.btn_refresh = QPushButton("Refresh Versions")
         self.btn_refresh.clicked.connect(self._fetch_versions)
@@ -78,21 +93,18 @@ class VersionsTab(QWidget):
         root.addWidget(splitter, 1)
 
         # Top table: versions
-        self.tbl_versions = QTableWidget(0, 6)
+        self.tbl_versions = QTableWidget(0, 8)
         self.tbl_versions.setHorizontalHeaderLabels(
-            ["Version", "Format", "Author", "Status", "Deps", "Comment"]
+            ["Version", "Variant", "Format", "Proxy", "Author", "Status", "Deps", "Comment"]
         )
         self.tbl_versions.setAlternatingRowColors(True)
         self.tbl_versions.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.tbl_versions.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.tbl_versions.itemSelectionChanged.connect(self._on_version_selected)
         header = self.tbl_versions.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
+        for col in range(7):
+            header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
         splitter.addWidget(self.tbl_versions)
 
         # Bottom details splitter: review history + review submission + dependencies
@@ -238,6 +250,12 @@ class VersionsTab(QWidget):
             self.tbl_deps.setRowCount(0)
             self._update_review_controls(None)
 
+    def _active_variant_filter(self) -> str | None:
+        text = self.cmb_variant.currentText().strip()
+        if not text or text.lower() == "all variants":
+            return None
+        return text
+
     def _on_department_changed(self, _dept: str) -> None:
         self._versions = []
         self.tbl_versions.clearSelection()
@@ -247,46 +265,89 @@ class VersionsTab(QWidget):
         self._update_review_controls(None)
         self._fetch_versions()
 
+    def _on_variant_filter_changed(self) -> None:
+        self._fetch_versions()
+
     def _fetch_versions(self) -> None:
         dept = self.cmb_dept.currentText().strip()
         if self._asset is None or not dept:
             return
         asset = self._asset
-        self.loader.show_loading(f"Loading {dept} versions...")
+        variant_filter = self._active_variant_filter()
+        scope_label = f"{dept} ({variant_filter})" if variant_filter else dept
+        self.loader.show_loading(f"Loading {scope_label} versions...")
         self._tasks.run(
             self._api.list_versions,
             asset.id,
             dept,
-            on_success=lambda vers: self._on_versions_loaded(asset, dept, vers),
+            variant_name=variant_filter,
+            on_success=lambda vers: self._on_versions_loaded(
+                asset, dept, vers, variant_filter
+            ),
             on_error=lambda exc: self.notify.emit(str(exc), "err"),
             on_finished=self.loader.hide_loading,
         )
 
     def _on_versions_loaded(
-        self, asset: AssetItem, dept: str, versions: list[VersionItem]
+        self,
+        asset: AssetItem,
+        dept: str,
+        versions: list[VersionItem],
+        variant_filter: str | None = None,
     ) -> None:
         if (
             self._asset is None
             or self._asset.id != asset.id
             or self.cmb_dept.currentText().strip() != dept
+            or self._active_variant_filter() != variant_filter
         ):
             return
+
+        # Keep known variants discoverable in the filter dropdown without re-triggering fetch
+        known_variants = list(
+            dict.fromkeys([DEFAULT_VARIANT_NAME, *(v.variant_name for v in versions)])
+        )
+        current_text = self.cmb_variant.currentText()
+        self.cmb_variant.blockSignals(True)
+        self.cmb_variant.clear()
+        self.cmb_variant.addItem("All variants", "")
+        for v_name in known_variants:
+            self.cmb_variant.addItem(v_name, v_name)
+        idx = self.cmb_variant.findText(current_text)
+        if idx >= 0:
+            self.cmb_variant.setCurrentIndex(idx)
+        else:
+            self.cmb_variant.setCurrentText(current_text)
+        self.cmb_variant.blockSignals(False)
+
         self._versions = versions
         self.tbl_versions.blockSignals(True)
         self.tbl_versions.clearSelection()
         self.tbl_versions.setRowCount(len(versions))
         for row, v in enumerate(versions):
             ver_item = QTableWidgetItem(f"v{v.version_number:03d}")
-            ver_item.setToolTip(f"Storage: {v.storage_key}\nSHA-256: {v.sha256}")
+            ver_item.setToolTip(
+                f"Variant: {v.variant_name}\n"
+                f"Storage: {v.storage_key}\n"
+                f"SHA-256: {v.sha256}"
+            )
             self.tbl_versions.setItem(row, 0, ver_item)
-            self.tbl_versions.setItem(row, 1, QTableWidgetItem(v.usd_format or "-"))
-            self.tbl_versions.setItem(row, 2, QTableWidgetItem(v.author or "-"))
+            self.tbl_versions.setItem(row, 1, QTableWidgetItem(v.variant_name))
+            self.tbl_versions.setItem(row, 2, QTableWidgetItem(v.usd_format or "-"))
+
+            proxy_text = "Yes (.usdc)" if v.has_proxy else "-"
+            proxy_item = QTableWidgetItem(proxy_text)
+            if v.proxy_storage_key:
+                proxy_item.setToolTip(f"Proxy: {v.proxy_storage_key}")
+            self.tbl_versions.setItem(row, 3, proxy_item)
+
+            self.tbl_versions.setItem(row, 4, QTableWidgetItem(v.author or "-"))
 
             badge = StatusBadge(v.latest_review.status)
-            self.tbl_versions.setCellWidget(row, 3, badge)
+            self.tbl_versions.setCellWidget(row, 5, badge)
 
-            self.tbl_versions.setItem(row, 4, QTableWidgetItem(str(len(v.dependencies))))
-            self.tbl_versions.setItem(row, 5, QTableWidgetItem(v.comment or ""))
+            self.tbl_versions.setItem(row, 6, QTableWidgetItem(str(len(v.dependencies))))
+            self.tbl_versions.setItem(row, 7, QTableWidgetItem(v.comment or ""))
 
         if versions:
             self.tbl_versions.setCurrentCell(0, 0)
@@ -377,7 +438,8 @@ class VersionsTab(QWidget):
 
         self.btn_submit_review.setEnabled(False)
         self.loader.show_loading(
-            f"Submitting '{status}' review for v{version.version_number:03d}..."
+            f"Submitting '{status}' review for {version.variant_name} "
+            f"v{version.version_number:03d}..."
         )
         self._tasks.run(
             self._api.submit_review,
@@ -387,6 +449,7 @@ class VersionsTab(QWidget):
             status=status,
             reviewer=reviewer,
             comment=comment,
+            variant_name=version.variant_name,
             on_success=lambda _res: self._on_review_submitted(asset_id, dept, status),
             on_error=lambda exc: self.notify.emit(str(exc), "err"),
             on_finished=lambda: (
@@ -430,7 +493,8 @@ class VersionsTab(QWidget):
         rel = self.txt_dep_rel.text().strip() or None
         self.btn_attach_dep.setEnabled(False)
         self.loader.show_loading(
-            f"Attaching {Path(file_path).name} to v{version.version_number:03d}..."
+            f"Attaching {Path(file_path).name} to {version.variant_name} "
+            f"v{version.version_number:03d}..."
         )
         self._tasks.run(
             self._api.attach_dependency,
@@ -438,6 +502,7 @@ class VersionsTab(QWidget):
             dept,
             version.version_number,
             file_path,
+            variant_name=version.variant_name,
             relative_path=rel,
             on_success=lambda _res: self._on_dependency_attached(),
             on_error=lambda exc: self.notify.emit(str(exc), "err"),

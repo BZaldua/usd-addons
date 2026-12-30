@@ -217,11 +217,21 @@ class AMSApiClient:
                 result.append(str(item))
         return [d for d in result if d]
 
-    def list_versions(self, asset_id: int, department_name: str) -> list[VersionItem]:
+    def list_versions(
+        self,
+        asset_id: int,
+        department_name: str,
+        *,
+        variant_name: str | None = None,
+    ) -> list[VersionItem]:
         """GET /api/v1/assets/{asset_id}/departments/{department_name}/versions"""
+        params: dict[str, Any] | None = None
+        if variant_name and variant_name.strip():
+            params = {"variant_name": variant_name.strip()}
         payload = self._request_json(
             "GET",
             f"/assets/{asset_id}/departments/{department_name}/versions",
+            params=params,
         )
         raw = payload.get("versions", []) if isinstance(payload, dict) else payload
         if not isinstance(raw, list):
@@ -240,6 +250,8 @@ class AMSApiClient:
         *,
         author: str,
         comment: str | None = None,
+        variant_name: str = "default",
+        generate_proxy: bool = True,
         dependency_paths: list[str | Path] | None = None,
         dependency_relative_paths: list[str] | None = None,
     ) -> dict[str, Any]:
@@ -248,7 +260,11 @@ class AMSApiClient:
         if not usd_path.is_file():
             raise AMSValidationError(f"USD file does not exist: {usd_path}")
 
-        form_data: dict[str, Any] = {"author": author.strip()}
+        form_data: dict[str, Any] = {
+            "author": author.strip(),
+            "variant_name": (variant_name or "default").strip() or "default",
+            "generate_proxy": str(bool(generate_proxy)).lower(),
+        }
         if comment and comment.strip():
             form_data["comment"] = comment.strip()
 
@@ -302,6 +318,7 @@ class AMSApiClient:
         version_number: int,
         file_path: str | Path,
         *,
+        variant_name: str = "default",
         relative_path: str | None = None,
     ) -> dict[str, Any]:
         """POST /api/v1/assets/{asset_id}/departments/{department_name}/versions/{version_number}/dependencies"""
@@ -309,7 +326,9 @@ class AMSApiClient:
         if not dep_path.is_file():
             raise AMSValidationError(f"Dependency file does not exist: {dep_path}")
 
-        form_data: dict[str, Any] = {}
+        form_data: dict[str, Any] = {
+            "variant_name": (variant_name or "default").strip() or "default",
+        }
         if relative_path and relative_path.strip():
             form_data["relative_path"] = relative_path.strip()
 
@@ -336,6 +355,7 @@ class AMSApiClient:
         status: str,
         reviewer: str,
         comment: str | None = None,
+        variant_name: str = "default",
     ) -> dict[str, Any]:
         """PUT /api/v1/assets/{asset_id}/departments/{department_name}/versions/{version_number}/review"""
         form_data: dict[str, Any] = {
@@ -344,12 +364,14 @@ class AMSApiClient:
         }
         if comment and comment.strip():
             form_data["comment"] = comment.strip()
+        params = {"variant_name": (variant_name or "default").strip() or "default"}
         return self._request_json(
             "PUT",
             (
                 f"/assets/{asset_id}/departments/{department_name}"
                 f"/versions/{version_number}/review"
             ),
+            params=params,
             data=form_data,
         )
 
@@ -464,6 +486,7 @@ class AMSApiClient:
         v2: int,
         *,
         department_name: str | None = None,
+        variants: str | None = None,
         include_tree: bool = True,
         include_image: bool = True,
     ) -> DiffResult:
@@ -476,6 +499,8 @@ class AMSApiClient:
         }
         if department_name:
             params["department_name"] = department_name
+        if variants and variants.strip():
+            params["variants"] = variants.strip()
         payload = self._request_json(
             "GET",
             f"/assets/{asset_id}/diff",
@@ -490,12 +515,15 @@ class AMSApiClient:
         v2: int,
         *,
         department_name: str | None = None,
+        variants: str | None = None,
         progress_cb: ProgressCallback | None = None,
     ) -> bytes:
         """GET /api/v1/assets/{asset_id}/diff/image"""
         params: dict[str, Any] = {"v1": int(v1), "v2": int(v2)}
         if department_name:
             params["department_name"] = department_name
+        if variants and variants.strip():
+            params["variants"] = variants.strip()
         return self._download_bytes(
             f"/assets/{asset_id}/diff/image",
             params=params,

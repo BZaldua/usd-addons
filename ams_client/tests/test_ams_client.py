@@ -100,10 +100,14 @@ class TestAMSApiClient(unittest.TestCase):
                 ]
             }
         )
-        versions = self.client.list_versions(1, "model")
+        versions = self.client.list_versions(1, "model", variant_name="damaged")
         self.assertEqual(versions[0].version_number, 2)
         self.assertEqual(versions[0].latest_review.status, "Approved")
         self.assertEqual(len(versions[0].dependencies), 1)
+        self.assertEqual(
+            self.client._session.request.call_args.kwargs["params"],
+            {"variant_name": "damaged"},
+        )
 
     def test_publish_and_attach_dependency(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -122,12 +126,16 @@ class TestAMSApiClient(unittest.TestCase):
                 usd,
                 author="alice",
                 comment="init",
+                variant_name="damaged",
+                generate_proxy=True,
                 dependency_paths=[tex],
                 dependency_relative_paths=["textures/albedo.png"],
             )
             self.assertEqual(res["version_number"], 1)
             call_kwargs = self.client._session.request.call_args.kwargs
             self.assertEqual(call_kwargs["data"]["dependency_paths"], ["textures/albedo.png"])
+            self.assertEqual(call_kwargs["data"]["variant_name"], "damaged")
+            self.assertEqual(call_kwargs["data"]["generate_proxy"], "true")
             self.assertEqual(call_kwargs["files"][1][0], "dependencies")
 
             self.client._session.request.return_value = _mock_response(
@@ -135,9 +143,18 @@ class TestAMSApiClient(unittest.TestCase):
                 json_data={"name": "albedo.png"},
             )
             dep_res = self.client.attach_dependency(
-                1, "model", 1, tex, relative_path="./textures/albedo.png"
+                1,
+                "model",
+                1,
+                tex,
+                variant_name="damaged",
+                relative_path="./textures/albedo.png",
             )
             self.assertEqual(dep_res["name"], "albedo.png")
+            self.assertEqual(
+                self.client._session.request.call_args.kwargs["data"]["variant_name"],
+                "damaged",
+            )
 
     def test_publish_validation_error_422(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -156,10 +173,17 @@ class TestAMSApiClient(unittest.TestCase):
             json_data={"status": "Approved"}
         )
         res = self.client.submit_review(
-            1, "model", 2, status="Approved", reviewer="lead", comment="LGTM"
+            1,
+            "model",
+            2,
+            status="Approved",
+            reviewer="lead",
+            comment="LGTM",
+            variant_name="damaged",
         )
         self.assertEqual(res["status"], "Approved")
         call_kwargs = self.client._session.request.call_args.kwargs
+        self.assertEqual(call_kwargs["params"], {"variant_name": "damaged"})
         self.assertEqual(
             call_kwargs["data"],
             {"reviewer": "lead", "review_status": "Approved", "comment": "LGTM"},
@@ -174,12 +198,19 @@ class TestAMSApiClient(unittest.TestCase):
                 "master_version": 3,
                 "master": {"path": "robot_master.usda", "url": "http://x/m", "sha256": "abc"},
                 "layers": [],
+                "proxies": [{"path": "model_proxy.usdc", "url": "http://x/p", "sha256": "def"}],
                 "dependencies": [],
+                "variants_manifest": {
+                    "geo": {"default": {"version_number": 1}, "damaged": {"version_number": 2}},
+                    "extentsHint": [[-1, 0, -1], [1, 2, 1]],
+                },
             }
         )
         manifest = self.client.get_resolve_manifest(1)
         self.assertEqual(manifest.master_version, 3)
-        self.assertEqual(len(manifest.files), 1)
+        self.assertEqual(len(manifest.files), 2)
+        self.assertEqual(manifest.files[1].role, "proxy")
+        self.assertIn("geo", manifest.variants_manifest)
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "robot.usdz"
@@ -208,6 +239,7 @@ class TestAMSApiClient(unittest.TestCase):
                         "reason": "missing_in_storage",
                     }
                 ],
+                "variant_context": {"geo": "damaged", "shading": "night"},
                 "tree": {"path": "a.usda", "children": []},
             }
         )
@@ -216,6 +248,7 @@ class TestAMSApiClient(unittest.TestCase):
         )
         self.assertIsInstance(graph, DependencyGraph)
         self.assertTrue(graph.has_cycles)
+        self.assertEqual(graph.variant_context["geo"], "damaged")
         self.assertEqual(graph.broken_paths[0].reason, "missing_in_storage")
 
         self.client._session.request.return_value = _mock_response(
@@ -245,13 +278,28 @@ class TestAMSApiClient(unittest.TestCase):
                 "side_by_side_image": {"available": True, "source": "cached"},
             }
         )
-        diff = self.client.get_diff(1, 1, 2, department_name="model", include_image=True)
+        diff = self.client.get_diff(
+            1,
+            1,
+            2,
+            department_name="model",
+            variants="geo:damaged,shading:night",
+            include_image=True,
+        )
         self.assertIsInstance(diff, DiffResult)
         self.assertEqual(diff.summary["vertex_delta"], 12)
+        self.assertEqual(
+            self.client._session.request.call_args.kwargs["params"]["variants"],
+            "geo:damaged,shading:night",
+        )
 
         self.client._session.get.return_value = _mock_response(status_code=404)
         with self.assertRaises(AMSNotFoundError):
-            self.client.download_diff_image(1, 1, 2)
+            self.client.download_diff_image(1, 1, 2, variants="geo:damaged")
+        self.assertEqual(
+            self.client._session.get.call_args.kwargs["params"]["variants"],
+            "geo:damaged",
+        )
 
 
 class TestCacheAndConfig(unittest.TestCase):
