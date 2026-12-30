@@ -107,7 +107,8 @@
         "status": "Approved",
         "reviewer": "Amanda Doe",
         "comment": "Looks great in dailies. Master assembly build queued.",
-        "master_build_task_id": "celery-mock-task-001"
+        "master_build_task_id": "celery-mock-task-001",
+        "variant_name": "default"
       }
     }
   },
@@ -126,7 +127,7 @@
       "body": {
         "version_number": 5,
         "usd_format": "usda",
-        "storage_key": "assets/robot/model/v005/robot_model_v005.usda",
+        "storage_key": "assets/robot/model/variants/default/v005/robot_model_default_v005.usda",
         "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
         "author": "John Doe",
         "validation": {
@@ -135,7 +136,10 @@
           "upAxis": "Y",
           "metersPerUnit": 1.0
         },
-        "dependencies": []
+        "dependencies": [],
+        "variant_name": "default",
+        "generate_proxy": true,
+        "proxy_storage_key": "assets/robot/model/variants/default/v005/robot_model_default_v005_proxy.usdc"
       }
     }
   },
@@ -181,7 +185,10 @@
                 "storage_key": "assets/villain/model/v004/textures/albedo.png",
                 "sha256": "111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0000"
               }
-            ]
+            ],
+            "variant_name": "damaged",
+            "has_proxy": true,
+            "proxy_storage_key": "assets/villain/model/variants/damaged/v004/villain_model_damaged_v004_proxy.usdc"
           },
           {
             "version_number": 3,
@@ -223,7 +230,10 @@
                 "storage_key": "assets/villain/model/v003/textures/roughness.png",
                 "sha256": "bbbb22223333444455556666777788889999aaaabbbbccccddddeeeeffff2222"
               }
-            ]
+            ],
+            "variant_name": "default",
+            "has_proxy": true,
+            "proxy_storage_key": "assets/villain/model/variants/default/v003/villain_model_default_v003_proxy.usdc"
           },
           {
             "version_number": 2,
@@ -252,7 +262,9 @@
                 "created_at": "2026-12-16T08:00:00Z"
               }
             ],
-            "dependencies": []
+            "dependencies": [],
+            "variant_name": "default",
+            "has_proxy": false
           },
           {
             "version_number": 1,
@@ -275,7 +287,9 @@
                 "created_at": "2026-12-10T17:00:00Z"
               }
             ],
-            "dependencies": []
+            "dependencies": [],
+            "variant_name": "default",
+            "has_proxy": false
           }
         ]
       }
@@ -366,6 +380,62 @@
           "url": "http://localhost:8000/api/v1/assets/1/preview",
           "sha256": "cccc22223333444455556666777788889999aaaabbbbccccddddeeeeffff3333",
           "size_bytes": 3515
+        },
+        "proxies": [
+          {
+            "role": "proxy",
+            "path": "assets/villain/model/variants/default/v003/model_proxy.usdc",
+            "url": "http://localhost:9000/ams/assets/villain/model/variants/default/v003/model_proxy.usdc?mock=1",
+            "sha256": "999922223333444455556666777788889999aaaabbbbccccddddeeeeffff4444",
+            "size_bytes": 28672
+          },
+          {
+            "role": "proxy",
+            "path": "assets/villain/model/variants/damaged/v004/model_damaged_proxy.usdc",
+            "url": "http://localhost:9000/ams/assets/villain/model/variants/damaged/v004/model_damaged_proxy.usdc?mock=1",
+            "sha256": "888822223333444455556666777788889999aaaabbbbccccddddeeeeffff5555",
+            "size_bytes": 31200
+          }
+        ],
+        "variants_manifest": {
+          "geo": {
+            "default": {
+              "version_number": 3,
+              "default": true,
+              "render_purpose": "payload",
+              "proxy_storage_key": "assets/villain/model/variants/default/v003/model_proxy.usdc"
+            },
+            "damaged": {
+              "version_number": 4,
+              "default": false,
+              "render_purpose": "payload",
+              "proxy_storage_key": "assets/villain/model/variants/damaged/v004/model_damaged_proxy.usdc"
+            }
+          },
+          "shading": {
+            "default": {
+              "version_number": 1,
+              "default": true,
+              "storage_key": "assets/villain/lookdev/variants/default/v001/lookdev.usda"
+            },
+            "night": {
+              "version_number": 2,
+              "default": false,
+              "storage_key": "assets/villain/lookdev/variants/night/v002/lookdev_night.usda"
+            }
+          },
+          "extentsHint": [
+            [
+              -1.2,
+              0.0,
+              -0.8
+            ],
+            [
+              1.4,
+              2.35,
+              0.9
+            ]
+          ]
         }
       }
     }
@@ -527,6 +597,10 @@
         "downstream_impact": {
           "affected_assets_count": 2,
           "affected_scenes_count": 2
+        },
+        "variant_context": {
+          "geo": "default",
+          "shading": "default"
         }
       }
     }
@@ -732,6 +806,10 @@
           "available": true,
           "source": "preview_frames",
           "url": "http://localhost:8000/api/v1/assets/1/diff/image?v1=1&v2=2"
+        },
+        "variants": {
+          "geo": "default",
+          "shading": "default"
         }
       }
     }
