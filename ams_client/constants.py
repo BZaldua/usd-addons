@@ -10,6 +10,10 @@ ELEMENTS_PER_PAGE = 12
 GRID_COLUMNS = 4
 
 DEFAULT_DEPARTMENTS = ("model", "rig", "cfx", "lookdev", "anim")
+DEPARTMENT_VARIANT_SETS = {"model": "geo", "lookdev": "shading"}
+DEFAULT_VARIANT_NAME = "default"
+PROXY_ENABLED = True
+PROXY_DECIMATE_RATIO = 0.15
 DEFAULT_ASSET_TYPES = ("char", "prop", "env", "vehicle", "fx", "set", "scene", "shot")
 SCENE_ASSET_TYPES = frozenset({"set", "scene", "shot", "sequence", "environment"})
 USD_EXTENSIONS = (".usd", ".usda", ".usdc")
