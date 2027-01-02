@@ -14,7 +14,9 @@ import tempfile
 
 import bpy
 
-from .ams_client.blender import addon_operator as ams_addon_operator
+from . import ams_operator
+from .ams_client.hosts.base import DCCHostError
+from .ams_client.hosts.blender import BlenderHost
 from .usd_checker.errors import SanityCheckException
 from .usd_checker.ui_window import SanityCheckWindow
 
@@ -44,40 +46,17 @@ class WM_OT_open_sanity_check(bpy.types.Operator):
             self.report({"ERROR"}, "Please save your file before running Sanity Check")
             return {"CANCELLED"}
 
-        # 2. Define temporal file path
+        # Export active scene via the shared BlenderHost adapter
         temp_dir = tempfile.gettempdir()
         temp_usd_path = os.path.join(temp_dir, "tmp_blender_sanity_check.usd")
         print(f"[Sanity Check] Exporting file to: {temp_usd_path}")
 
-        # Context Override & Export
-        window = None
-        if bpy.context.window:
-            window = bpy.context.window
-        elif bpy.data.window_managers:
-            wm = bpy.data.window_managers[0]
-            if wm.windows:
-                window = wm.windows[0]
-
-        if not window:
-            self.report({"ERROR"}, "No active Blender window detected")
+        try:
+            BlenderHost().export_usd(temp_usd_path)
+            print("[Sanity Check] USD file export completed.")
+        except DCCHostError as exc:
+            self.report({"ERROR"}, f"Unable to export to USD for Sanity Check: {exc}")
             return {"CANCELLED"}
-
-        workspace = window.workspace
-        screen = window.screen
-        scene = bpy.data.scenes[0] if bpy.data.scenes else bpy.context.scene
-        print(
-            f"[Sanity Check] Using Window: {window}, Workspace: {workspace}, Screen: {screen}, Scene: {scene}"
-        )
-
-        with bpy.context.temp_override(
-            window=window, workspace=workspace, screen=screen, scene=scene
-        ):
-            try:
-                bpy.ops.wm.usd_export(filepath=temp_usd_path, check_existing=False)
-                print("[Sanity Check] USD file export completed.")
-            except Exception as e:
-                self.report({"ERROR"}, "Unable to export to USD for Sanity Check")
-                return {"CANCELLED"}
 
         try:
             qt_window_instance = SanityCheckWindow(temp_usd_path)
@@ -90,7 +69,7 @@ class WM_OT_open_sanity_check(bpy.types.Operator):
         except SanityCheckException as sanity_ex:
             qt_window_instance = None
             self.report(
-                {"ERROR", f"[Pipeline Error] Sanity Check error: {str(sanity_ex)}."}
+                {"ERROR"}, f"[Pipeline Error] Sanity Check error: {str(sanity_ex)}."
             )
             return {"CANCELLED"}
         except Exception as generic_err:
@@ -123,7 +102,7 @@ def draw_menu_in_topbar(self, ctx):
 
 def register():
     bpy.utils.register_class(WM_OT_open_sanity_check)
-    ams_addon_operator.register(add_topbar_menu=False)
+    ams_operator.register()
     bpy.utils.register_class(TOPBAR_MT_pipeline_tools_menu)
     bpy.types.TOPBAR_MT_editor_menus.append(draw_menu_in_topbar)
 
@@ -136,5 +115,5 @@ def unregister():
 
     bpy.types.TOPBAR_MT_editor_menus.remove(draw_menu_in_topbar)
     bpy.utils.unregister_class(TOPBAR_MT_pipeline_tools_menu)
-    ams_addon_operator.unregister()
+    ams_operator.unregister()
     bpy.utils.unregister_class(WM_OT_open_sanity_check)

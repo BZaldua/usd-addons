@@ -1,8 +1,9 @@
-"""Publish tab: upload local USD layers or export directly from active Blender scene."""
+"""Publish tab: upload local USD layers or export directly from the active DCC host scene."""
 
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
@@ -26,11 +27,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...blender.bridge import (
-    BlenderBridgeError,
-    export_current_scene_to_usd,
-    is_blender_available,
-)
 from ...constants import (
     DEFAULT_DEPARTMENTS,
     DEFAULT_VARIANT_NAME,
@@ -43,6 +39,7 @@ from ...constants import (
 from ...core.api_client import AMSApiClient
 from ...core.workers import TaskManager
 from ...domain import AssetItem
+from ...hosts import BaseDCCHost, DCCHostError, detect_host
 from ..components.loader import LoadingOverlay
 
 _IMAGE_EXTENSIONS = frozenset(
@@ -61,12 +58,14 @@ class PublishTab(QWidget):
         api: AMSApiClient,
         tasks: TaskManager,
         config_provider,
+        host: BaseDCCHost | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._api = api
         self._tasks = tasks
         self._config_provider = config_provider
+        self._host: BaseDCCHost = host if host is not None else detect_host()
         self._asset: AssetItem | None = None
 
         self._build_ui()
@@ -166,10 +165,15 @@ class PublishTab(QWidget):
         form.addRow("Comment:", self.txt_comment)
         root.addWidget(form_box)
 
-        # Blender export shortcut
-        blender_box = QGroupBox("Blender Scene Export Shortcut")
-        blender_layout = QHBoxLayout(blender_box)
-        blender_layout.setContentsMargins(14, 16, 14, 12)
+        # DCC host export shortcut
+        export_title = (
+            f"{self._host.host_name} Scene Export Shortcut"
+            if self._host.is_dcc
+            else "Scene Export Shortcut (DCC Only)"
+        )
+        host_box = QGroupBox(export_title)
+        host_layout = QHBoxLayout(host_box)
+        host_layout.setContentsMargins(14, 16, 14, 12)
 
         self.cmb_export_fmt = QComboBox()
         self.cmb_export_fmt.setMinimumHeight(32)
@@ -178,22 +182,19 @@ class PublishTab(QWidget):
         self.chk_materials = QCheckBox("Export materials && textures")
         self.chk_materials.setChecked(True)
 
-        self.btn_blender_export = QPushButton("Export Active Scene to USD")
-        self.btn_blender_export.setMinimumHeight(32)
-        self.btn_blender_export.setEnabled(is_blender_available())
-        if not is_blender_available():
-            self.btn_blender_export.setToolTip(
-                "Available when launched inside Blender (bpy)."
-            )
-        self.btn_blender_export.clicked.connect(self._export_from_blender)
+        self.btn_host_export = QPushButton(self._host.export_button_label)
+        self.btn_host_export.setMinimumHeight(32)
+        self.btn_host_export.setEnabled(self._host.can_export)
+        self.btn_host_export.setToolTip(self._host.export_tooltip)
+        self.btn_host_export.clicked.connect(self._export_from_host)
 
-        blender_layout.addWidget(QLabel("Format:"))
-        blender_layout.addWidget(self.cmb_export_fmt)
-        blender_layout.addWidget(self.chk_selected)
-        blender_layout.addWidget(self.chk_materials)
-        blender_layout.addStretch()
-        blender_layout.addWidget(self.btn_blender_export)
-        root.addWidget(blender_box)
+        host_layout.addWidget(QLabel("Format:"))
+        host_layout.addWidget(self.cmb_export_fmt)
+        host_layout.addWidget(self.chk_selected)
+        host_layout.addWidget(self.chk_materials)
+        host_layout.addStretch()
+        host_layout.addWidget(self.btn_host_export)
+        root.addWidget(host_box)
 
         # Optional external dependencies table (editable relative path -> dependency_paths)
         dep_box = QGroupBox("Optional External Dependencies (Textures / UDIMs / Sub-layers)")
@@ -373,18 +374,34 @@ class PublishTab(QWidget):
             rel_paths.append(rel or Path(local).name)
         return local_paths, rel_paths
 
-    def _export_from_blender(self) -> None:
+    def _export_from_host(self) -> None:
+        ext = self.cmb_export_fmt.currentText().lower().lstrip(".")
+        stem = (
+            self._host.get_current_scene_name()
+            or (self._asset.name if self._asset else "untitled_export")
+        )
+        dest = Path(tempfile.gettempdir()) / "usd_ams_exports" / f"{stem}.{ext}"
         try:
-            dest = export_current_scene_to_usd(
-                usd_format=self.cmb_export_fmt.currentText(),
-                selected_only=self.chk_selected.isChecked(),
-                export_materials=self.chk_materials.isChecked(),
-                export_textures=self.chk_materials.isChecked(),
-                relative_paths=True,
+            ok = self._host.export_usd(
+                str(dest),
+                options={
+                    "selected_only": self.chk_selected.isChecked(),
+                    "export_materials": self.chk_materials.isChecked(),
+                    "export_textures": self.chk_materials.isChecked(),
+                    "relative_paths": True,
+                },
             )
-            self.txt_usd.setText(str(dest))
-            self.notify.emit(f"Exported Blender scene to {dest.name}", "ok")
-        except BlenderBridgeError as exc:
+            if ok:
+                self.txt_usd.setText(str(dest))
+                self.notify.emit(
+                    f"Exported {self._host.host_name} scene to {dest.name}", "ok"
+                )
+            else:
+                self.notify.emit(
+                    f"{self._host.host_name} export is not available or was cancelled.",
+                    "warn",
+                )
+        except DCCHostError as exc:
             self.notify.emit(str(exc), "err")
 
     def _publish(self) -> None:

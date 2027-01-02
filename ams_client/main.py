@@ -9,13 +9,13 @@ from PySide6.QtWidgets import QApplication
 from .ui.main_window import AMSMainWindow
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, host=None) -> int:
     app = QApplication.instance()
     owns_app = app is None
     if app is None:
         app = QApplication(argv if argv is not None else sys.argv)
 
-    window = AMSMainWindow()
+    window = AMSMainWindow(host=host)
     window.show()
 
     if owns_app:
