@@ -1,4 +1,4 @@
-"""Overview tab: turntable GIF preview, USDZ resolution, Blender import, and manifest viewer."""
+"""Overview tab: turntable GIF preview, USDZ resolution, DCC host import, and manifest viewer."""
 
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...blender.bridge import BlenderBridgeError, import_usd_into_scene, is_blender_available
 from ...config import ClientConfig
 from ...core.api_client import AMSApiClient
 from ...core.cache import LocalCacheManager
 from ...core.workers import TaskManager
 from ...domain import AssetItem, ManifestFile, ResolveManifest
 from ...exceptions import AMSNotFoundError
+from ...hosts import BaseDCCHost, DCCHostError, detect_host
 from ..components.loader import LoadingOverlay
 
 
@@ -44,6 +44,7 @@ class OverviewTab(QWidget):
         tasks: TaskManager,
         cache: LocalCacheManager,
         config_provider,
+        host: BaseDCCHost | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -51,6 +52,7 @@ class OverviewTab(QWidget):
         self._tasks = tasks
         self._cache = cache
         self._config_provider = config_provider
+        self._host: BaseDCCHost = host if host is not None else detect_host()
         self._asset: AssetItem | None = None
         self._manifest: ResolveManifest | None = None
         self._gif_bytes: bytes = b""
@@ -122,24 +124,21 @@ class OverviewTab(QWidget):
         btn_row = QHBoxLayout()
         self.btn_resolve = QPushButton("Download .USDZ")
         self.btn_resolve.setObjectName("primary")
-        self.btn_resolve.clicked.connect(lambda: self._download_usdz(import_blender=False))
+        self.btn_resolve.clicked.connect(lambda: self._download_usdz(import_to_host=False))
 
-        self.btn_import_blender = QPushButton("Resolve & Import into Blender")
-        self.btn_import_blender.setObjectName("success")
-        self.btn_import_blender.setEnabled(is_blender_available())
-        if not is_blender_available():
-            self.btn_import_blender.setToolTip(
-                "Available when launched inside Blender (bpy)."
-            )
-        self.btn_import_blender.clicked.connect(
-            lambda: self._download_usdz(import_blender=True)
+        self.btn_import_host = QPushButton(self._host.import_button_label)
+        self.btn_import_host.setObjectName("success")
+        self.btn_import_host.setEnabled(self._host.can_import)
+        self.btn_import_host.setToolTip(self._host.import_tooltip)
+        self.btn_import_host.clicked.connect(
+            lambda: self._download_usdz(import_to_host=True)
         )
 
         self.btn_manifest = QPushButton("Load Manifest")
         self.btn_manifest.clicked.connect(self._fetch_manifest)
 
         btn_row.addWidget(self.btn_resolve)
-        btn_row.addWidget(self.btn_import_blender)
+        btn_row.addWidget(self.btn_import_host)
         btn_row.addWidget(self.btn_manifest)
         actions_layout.addLayout(btn_row)
         right_layout.addWidget(actions_box)
@@ -334,11 +333,11 @@ class OverviewTab(QWidget):
     # Resolve USDZ & Manifest
     # ------------------------------------------------------------------
 
-    def _download_usdz(self, *, import_blender: bool) -> None:
+    def _download_usdz(self, *, import_to_host: bool) -> None:
         if self._asset is None:
             return
         asset = self._asset
-        if import_blender:
+        if import_to_host:
             dest = self._cache.usdz_path(asset.id, asset.name)
         else:
             picked, _ = QFileDialog.getSaveFileName(
@@ -353,7 +352,7 @@ class OverviewTab(QWidget):
 
         self.loader.show_loading(f"Resolving {asset.name} (.usdz)...")
         self.btn_resolve.setEnabled(False)
-        self.btn_import_blender.setEnabled(False)
+        self.btn_import_host.setEnabled(False)
 
         self._tasks.run(
             self._api.download_resolved_usdz,
@@ -362,7 +361,7 @@ class OverviewTab(QWidget):
             on_progress=lambda cur, tot: self.loader.update_progress(
                 cur, tot, f"Downloading {asset.name}.usdz..."
             ),
-            on_success=lambda path: self._on_usdz_ready(path, import_blender=import_blender),
+            on_success=lambda path: self._on_usdz_ready(path, import_to_host=import_to_host),
             on_error=lambda exc: self.notify.emit(
                 "No approved master assembly available yet."
                 if isinstance(exc, AMSNotFoundError)
@@ -376,14 +375,25 @@ class OverviewTab(QWidget):
     def _finish_resolve(self) -> None:
         self.loader.hide_loading()
         self.btn_resolve.setEnabled(True)
-        self.btn_import_blender.setEnabled(is_blender_available())
+        self.btn_import_host.setEnabled(self._host.can_import)
 
-    def _on_usdz_ready(self, path: Path, *, import_blender: bool) -> None:
-        if import_blender:
+    def _on_usdz_ready(self, path: Path, *, import_to_host: bool) -> None:
+        if import_to_host:
             try:
-                import_usd_into_scene(path)
-                self.notify.emit(f"Imported {path.name} into Blender scene.", "ok")
-            except BlenderBridgeError as exc:
+                ok = self._host.import_usd(str(path))
+                if ok:
+                    if self._host.is_dcc:
+                        self.notify.emit(
+                            f"Imported {path.name} into {self._host.host_name}.", "ok"
+                        )
+                    else:
+                        self.notify.emit(f"Opened {path.name}.", "ok")
+                else:
+                    self.notify.emit(
+                        f"{self._host.host_name} import did not complete for {path.name}.",
+                        "warn",
+                    )
+            except DCCHostError as exc:
                 self.notify.emit(str(exc), "err")
         else:
             self.notify.emit(f"Resolved USDZ saved to {path}", "ok")

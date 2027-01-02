@@ -18,13 +18,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..blender.bridge import is_blender_available
 from ..config import ClientConfig
 from ..core.api_client import AMSApiClient
 from ..core.cache import LocalCacheManager
 from ..core.workers import TaskManager
 from ..domain import AssetItem
 from ..exceptions import AMSConflictError
+from ..hosts import BaseDCCHost, detect_host
 from .components import (
     AssetGridWidget,
     CreateAssetDialog,
@@ -42,10 +42,16 @@ class AMSMainWindow(QMainWindow):
     def __init__(
         self,
         api_base_url: str | None = None,
+        host: BaseDCCHost | None = None,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("USD AMS Client — Studio Pipeline Browser")
+        self._host: BaseDCCHost = host if host is not None else detect_host()
+        self._host_attached = False
+        effective_parent = parent if parent is not None else self._host.parent_window()
+        super().__init__(effective_parent)
+        self.setWindowTitle(
+            f"USD AMS Client — Studio Pipeline Browser ({self._host.host_name})"
+        )
         self.resize(1380, 820)
         self.setMinimumSize(1024, 640)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -108,8 +114,8 @@ class AMSMainWindow(QMainWindow):
         spacer.setFixedWidth(12)
         toolbar.addWidget(spacer)
 
-        env_label = "Blender Connected" if is_blender_available() else "Standalone Mode"
-        env_color = "#2ecc71" if is_blender_available() else "#98a2b3"
+        env_label = self._host.status_label
+        env_color = "#2ecc71" if self._host.is_dcc else "#98a2b3"
         self.lbl_env = QLabel(f"● {env_label}")
         self.lbl_env.setStyleSheet(
             f"color: {env_color}; font-size: 11px; font-weight: 600; padding: 0 8px;"
@@ -174,10 +180,12 @@ class AMSMainWindow(QMainWindow):
 
         self.tabs = QTabWidget()
         self.overview_tab = OverviewTab(
-            self._api, self._tasks, self._cache, self._get_config
+            self._api, self._tasks, self._cache, self._get_config, host=self._host
         )
         self.versions_tab = VersionsTab(self._api, self._tasks, self._get_config)
-        self.publish_tab = PublishTab(self._api, self._tasks, self._get_config)
+        self.publish_tab = PublishTab(
+            self._api, self._tasks, self._get_config, host=self._host
+        )
         self.dependencies_tab = DependenciesTab(self._api, self._tasks)
         self.diff_tab = DiffTab(self._api, self._tasks, self._cache)
 
@@ -321,6 +329,12 @@ class AMSMainWindow(QMainWindow):
         self.lbl_server.setText(f"API: {self._config.normalized_base_url()}")
         self._toasts.show("Settings saved. Reloading catalog...", "info")
         self.refresh_catalog()
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)
+        if not self._host_attached:
+            self._host_attached = True
+            self._host.attach_window(self)
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self._api.close()
