@@ -112,6 +112,13 @@ class DependenciesTab(QWidget):
             kpi_row.addWidget(box)
         root.addLayout(kpi_row)
 
+        self.lbl_variant_context = QLabel("Variant Context: default")
+        self.lbl_variant_context.setStyleSheet(
+            "background-color: #1f2b3d; color: #b9d4ff; padding: 5px 10px; "
+            "border: 1px solid #30496b; border-radius: 4px; font-size: 11px;"
+        )
+        root.addWidget(self.lbl_variant_context)
+
         # Sub-tabs: Forward Graph & Reverse Impact
         subtabs = QTabWidget()
         root.addWidget(subtabs, 1)
@@ -271,6 +278,7 @@ class DependenciesTab(QWidget):
 
     def _on_graph_error(self, exc: Exception) -> None:
         if isinstance(exc, AMSNotFoundError):
+            self.lbl_variant_context.setText("Variant Context: unavailable (no approved master)")
             self.tree_graph.clear()
             self.tree_graph.addTopLevelItem(
                 QTreeWidgetItem(["No approved master assembly available yet.", ""])
@@ -325,6 +333,12 @@ class DependenciesTab(QWidget):
             f"font-size: 20px; font-weight: 700; color: "
             f"{'#e67e22' if graph.has_cycles else '#2ecc71'};"
         )
+
+        if graph.variant_context:
+            ctx_parts = [f"{k}={v}" for k, v in graph.variant_context.items()]
+            self.lbl_variant_context.setText("Variant Context: " + " | ".join(ctx_parts))
+        else:
+            self.lbl_variant_context.setText("Variant Context: default")
 
         # Tree
         self.tree_graph.clear()

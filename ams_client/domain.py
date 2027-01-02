@@ -80,7 +80,10 @@ class DependencyEntry:
 @dataclass
 class VersionItem:
     version_number: int
+    variant_name: str = "default"
     storage_key: str = ""
+    proxy_storage_key: str | None = None
+    has_proxy: bool = False
     usd_format: str = ""
     author: str = ""
     comment: str | None = None
@@ -118,9 +121,15 @@ class VersionItem:
         deps_raw = data.get("dependencies") or []
         deps = [DependencyEntry.from_dict(d) for d in deps_raw]
 
+        proxy_key = data.get("proxy_storage_key") or data.get("proxy_key")
+        has_proxy = bool(data.get("has_proxy") or proxy_key)
+
         return cls(
             version_number=int(data.get("version_number", 0)),
+            variant_name=str(data.get("variant_name") or "default"),
             storage_key=str(data.get("storage_key", "")),
+            proxy_storage_key=str(proxy_key) if proxy_key else None,
+            has_proxy=has_proxy,
             usd_format=str(data.get("usd_format", "")),
             author=str(data.get("author", "")),
             comment=data.get("comment"),
@@ -163,6 +172,7 @@ class ResolveManifest:
     asset_name: str
     master_version: int | None
     files: list[ManifestFile] = field(default_factory=list)
+    variants_manifest: dict[str, Any] = field(default_factory=dict)
     preview_url: str | None = None
     expires_in_seconds: int | None = None
     raw: dict[str, Any] = field(default_factory=dict)
@@ -178,6 +188,10 @@ class ResolveManifest:
         for entry in data.get("layers") or []:
             if isinstance(entry, dict):
                 files.append(ManifestFile.from_dict(entry, default_role="layer"))
+
+        for entry in data.get("proxies") or []:
+            if isinstance(entry, dict):
+                files.append(ManifestFile.from_dict(entry, default_role="proxy"))
 
         for entry in data.get("dependencies") or []:
             if isinstance(entry, dict):
@@ -197,11 +211,15 @@ class ResolveManifest:
         elif isinstance(preview, str):
             preview_url = preview
 
+        variants_raw = data.get("variants_manifest")
+        variants_manifest = variants_raw if isinstance(variants_raw, dict) else {}
+
         return cls(
             asset_id=data.get("asset_id"),
             asset_name=str(data.get("asset_name") or data.get("asset") or ""),
             master_version=data.get("master_version") or data.get("version"),
             files=files,
+            variants_manifest=variants_manifest,
             preview_url=preview_url,
             expires_in_seconds=data.get("expires_in_seconds"),
             raw=dict(data),
@@ -234,6 +252,7 @@ class DependencyGraph:
     edges: list[dict[str, Any]] = field(default_factory=list)
     broken_paths: list[BrokenPath] = field(default_factory=list)
     has_cycles: bool = False
+    variant_context: dict[str, Any] = field(default_factory=dict)
     tree: dict[str, Any] | None = None
     downstream_impact: dict[str, Any] = field(default_factory=dict)
     raw: dict[str, Any] = field(default_factory=dict)
@@ -276,6 +295,11 @@ class DependencyGraph:
             edges=[e for e in (data.get("edges") or []) if isinstance(e, dict)],
             broken_paths=broken,
             has_cycles=bool(data.get("has_cycles", False)),
+            variant_context=(
+                data.get("variant_context")
+                if isinstance(data.get("variant_context"), dict)
+                else {}
+            ),
             tree=data.get("tree") if isinstance(data.get("tree"), dict) else None,
             downstream_impact=(
                 data.get("downstream_impact")
