@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -174,6 +176,21 @@ class OverviewTab(QWidget):
         manifest_layout.addLayout(m_actions)
 
         right_layout.addWidget(manifest_box, 1)
+
+        variants_box = QGroupBox("VariantSets, Proxies (purpose) && extentsHint")
+        variants_layout = QVBoxLayout(variants_box)
+        self.tree_variants = QTreeWidget()
+        self.tree_variants.setHeaderLabels(["VariantSet / Variant / Extent", "Details"])
+        self.tree_variants.header().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.tree_variants.header().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
+        self.tree_variants.setMaximumHeight(165)
+        variants_layout.addWidget(self.tree_variants)
+        right_layout.addWidget(variants_box)
+
         splitter.addWidget(right)
         splitter.setSizes([380, 560])
 
@@ -185,6 +202,7 @@ class OverviewTab(QWidget):
         self._asset = asset
         self._manifest = None
         self.tbl_manifest.setRowCount(0)
+        self.tree_variants.clear()
         self.lbl_manifest_info.setText("Loading manifest...")
         self.lbl_meta.setText(
             f"Asset: <b>{asset.name}</b> &nbsp;|&nbsp; "
@@ -407,7 +425,45 @@ class OverviewTab(QWidget):
             size_text = f"{entry.size_bytes:,} B" if entry.size_bytes is not None else "-"
             self.tbl_manifest.setItem(row, 3, QTableWidgetItem(size_text))
 
+        self._render_variants_manifest(manifest.variants_manifest)
+
+    def _render_variants_manifest(self, variants_manifest: dict) -> None:
+        self.tree_variants.clear()
+        if not variants_manifest:
+            self.tree_variants.addTopLevelItem(
+                QTreeWidgetItem(["No variants_manifest reported.", ""])
+            )
+            return
+
+        for key, value in variants_manifest.items():
+            if key == "extentsHint":
+                ext_item = QTreeWidgetItem(["extentsHint (BBoxCache)", str(value)])
+                self.tree_variants.addTopLevelItem(ext_item)
+                continue
+            if isinstance(value, dict):
+                set_item = QTreeWidgetItem([str(key), "VariantSet"])
+                for var_name, var_info in value.items():
+                    if isinstance(var_info, dict):
+                        parts = []
+                        if var_info.get("version_number") is not None:
+                            parts.append(f"v{int(var_info['version_number']):03d}")
+                        if var_info.get("render_purpose") or var_info.get("render"):
+                            parts.append("render (Payload)")
+                        if var_info.get("proxy_storage_key") or var_info.get("proxy"):
+                            parts.append("proxy (Ref .usdc)")
+                        if var_info.get("default"):
+                            parts.append("default")
+                        detail = " | ".join(parts) or str(var_info.get("storage_key") or "")
+                    else:
+                        detail = str(var_info)
+                    set_item.addChild(QTreeWidgetItem([str(var_name), detail]))
+                self.tree_variants.addTopLevelItem(set_item)
+            else:
+                self.tree_variants.addTopLevelItem(QTreeWidgetItem([str(key), str(value)]))
+        self.tree_variants.expandAll()
+
     def _on_manifest_error(self, exc: Exception) -> None:
+        self.tree_variants.clear()
         if isinstance(exc, AMSNotFoundError):
             self.lbl_manifest_info.setText("No approved master assembly yet.")
             self.notify.emit("No approved master manifest available yet.", "info")

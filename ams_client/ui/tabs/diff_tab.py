@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -95,6 +96,15 @@ class DiffTab(QWidget):
         self.chk_image = QCheckBox("include_image")
         self.chk_image.setChecked(True)
         ctrl.addWidget(self.chk_image)
+
+        ctrl.addWidget(QLabel("Variants:"))
+        self.txt_variants = QLineEdit()
+        self.txt_variants.setPlaceholderText("geo:damaged,shading:night")
+        self.txt_variants.setMinimumWidth(165)
+        self.txt_variants.setToolTip(
+            "Optional active VariantSet selections (?variants=set:variant,...)."
+        )
+        ctrl.addWidget(self.txt_variants)
 
         ctrl.addStretch()
         self.btn_compare = QPushButton("Compare Versions")
@@ -266,12 +276,15 @@ class DiffTab(QWidget):
         v1 = self.spin_v1.value()
         v2 = self.spin_v2.value()
         dept = self.cmb_dept.currentData() or None
+        variants = self.txt_variants.text().strip() or None
         include_tree = self.chk_tree.isChecked()
         include_image = self.chk_image.isChecked()
 
         self.btn_compare.setEnabled(False)
         self.loader.show_loading(
-            f"Comparing {asset.name} v{v1:03d} vs v{v2:03d}..."
+            f"Comparing {asset.name} v{v1:03d} vs v{v2:03d}"
+            + (f" [{variants}]" if variants else "")
+            + "..."
         )
         self._tasks.run(
             self._api.get_diff,
@@ -279,6 +292,7 @@ class DiffTab(QWidget):
             v1,
             v2,
             department_name=dept,
+            variants=variants,
             include_tree=include_tree,
             include_image=include_image,
             on_success=lambda res: self._on_diff_loaded(asset, res, include_image),
@@ -445,6 +459,7 @@ class DiffTab(QWidget):
         v1 = self.spin_v1.value()
         v2 = self.spin_v2.value()
         dept = self.cmb_dept.currentData() or None
+        variants = self.txt_variants.text().strip() or None
 
         self.loader.show_loading(
             f"Loading side-by-side PNG (v{v1:03d} vs v{v2:03d})..."
@@ -455,14 +470,23 @@ class DiffTab(QWidget):
             v1,
             v2,
             department_name=dept,
-            on_success=lambda data: self._on_image_loaded(asset, v1, v2, dept, data),
+            variants=variants,
+            on_success=lambda data: self._on_image_loaded(
+                asset, v1, v2, dept, variants, data
+            ),
             on_error=self._on_image_error,
             on_finished=self.loader.hide_loading,
             inject_progress=True,
         )
 
     def _on_image_loaded(
-        self, asset: AssetItem, v1: int, v2: int, dept: str | None, data: bytes
+        self,
+        asset: AssetItem,
+        v1: int,
+        v2: int,
+        dept: str | None,
+        variants: str | None,
+        data: bytes,
     ) -> None:
         if self._asset is None or self._asset.id != asset.id:
             return
@@ -476,7 +500,7 @@ class DiffTab(QWidget):
         self.lbl_image.setPixmap(pixmap)
         self.btn_save_img.setEnabled(True)
         self._cache.write_bytes(
-            self._cache.diff_image_path(asset.id, v1, v2, dept), data
+            self._cache.diff_image_path(asset.id, v1, v2, dept, variants), data
         )
 
     def _on_image_error(self, exc: Exception) -> None:

@@ -42,11 +42,13 @@ class LocalCacheManager:
         v1: int,
         v2: int,
         department_name: str | None = None,
+        variants: str | None = None,
     ) -> Path:
         scope = self._sanitize(department_name) if department_name else "master"
+        var_suffix = f"_{self._sanitize(variants)}" if variants and variants.strip() else ""
         return (
             self.ensure_dir("diffs")
-            / f"asset_{asset_id}_{scope}_v{v1:03d}_vs_v{v2:03d}.png"
+            / f"asset_{asset_id}_{scope}{var_suffix}_v{v1:03d}_vs_v{v2:03d}.png"
         )
 
     def write_bytes(self, destination: Path, content: bytes) -> Path:

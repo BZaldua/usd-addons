@@ -31,7 +31,15 @@ from ...blender.bridge import (
     export_current_scene_to_usd,
     is_blender_available,
 )
-from ...constants import DEFAULT_DEPARTMENTS, STUDIO_METERS_PER_UNIT, STUDIO_UP_AXIS
+from ...constants import (
+    DEFAULT_DEPARTMENTS,
+    DEFAULT_VARIANT_NAME,
+    DEPARTMENT_VARIANT_SETS,
+    PROXY_DECIMATE_RATIO,
+    PROXY_ENABLED,
+    STUDIO_METERS_PER_UNIT,
+    STUDIO_UP_AXIS,
+)
 from ...core.api_client import AMSApiClient
 from ...core.workers import TaskManager
 from ...domain import AssetItem
@@ -111,7 +119,26 @@ class PublishTab(QWidget):
         self.cmb_dept.setEditable(True)
         self.cmb_dept.setMinimumHeight(32)
         self.cmb_dept.addItems(list(DEFAULT_DEPARTMENTS))
+        self.cmb_dept.currentTextChanged.connect(self._on_department_changed)
         form.addRow("Department:", self.cmb_dept)
+
+        variant_row = QHBoxLayout()
+        variant_row.setSpacing(10)
+        self.txt_variant = QLineEdit(DEFAULT_VARIANT_NAME)
+        self.txt_variant.setMinimumHeight(32)
+        self.txt_variant.setPlaceholderText("e.g. default, damaged, night")
+        self.lbl_variant_set = QLabel("")
+        self.lbl_variant_set.setObjectName("subtitle")
+        self.chk_generate_proxy = QCheckBox("Generate proxy (.usdc)")
+        self.chk_generate_proxy.setChecked(PROXY_ENABLED)
+        self.chk_generate_proxy.setToolTip(
+            f"Headless Blender DECIMATE proxy (ratio={PROXY_DECIMATE_RATIO}) for model variants."
+        )
+        variant_row.addWidget(self.txt_variant, 1)
+        variant_row.addWidget(self.lbl_variant_set)
+        variant_row.addWidget(self.chk_generate_proxy)
+        form.addRow("Variant Name:", variant_row)
+        self._on_department_changed(self.cmb_dept.currentText())
 
         file_row = QHBoxLayout()
         file_row.setSpacing(8)
@@ -241,6 +268,17 @@ class PublishTab(QWidget):
         if current in merged:
             self.cmb_dept.setCurrentText(current)
 
+    def _on_department_changed(self, dept: str) -> None:
+        key = dept.strip().lower()
+        variant_set = DEPARTMENT_VARIANT_SETS.get(key)
+        if variant_set:
+            self.lbl_variant_set.setText(f"VariantSet: <b>{variant_set}</b>")
+        else:
+            self.lbl_variant_set.setText("LIVRPS layer (no VariantSet)")
+        is_model = key == "model"
+        self.chk_generate_proxy.setEnabled(is_model)
+        self.chk_generate_proxy.setChecked(is_model and PROXY_ENABLED)
+
     def _compute_relative_path(self, dep_path_str: str) -> str:
         dep_path = Path(dep_path_str)
         usd_text = self.txt_usd.text().strip()
@@ -368,11 +406,15 @@ class PublishTab(QWidget):
 
         deps, dep_rel_paths = self._collect_dependencies()
         comment = self.txt_comment.toPlainText().strip() or None
+        variant_name = self.txt_variant.text().strip() or DEFAULT_VARIANT_NAME
+        generate_proxy = (
+            self.chk_generate_proxy.isEnabled() and self.chk_generate_proxy.isChecked()
+        )
         asset_id = self._asset.id
 
         self.btn_publish.setEnabled(False)
         self.loader.show_loading(
-            f"Validating & publishing {Path(usd_file).name} to {dept}..."
+            f"Validating & publishing {Path(usd_file).name} to {dept} ({variant_name})..."
         )
         self._tasks.run(
             self._api.publish_version,
@@ -381,6 +423,8 @@ class PublishTab(QWidget):
             usd_file,
             author=author,
             comment=comment,
+            variant_name=variant_name,
+            generate_proxy=generate_proxy,
             dependency_paths=deps,
             dependency_relative_paths=dep_rel_paths,
             on_success=lambda res: self._on_published(asset_id, dept, res),
